@@ -1,0 +1,57 @@
+# Disponibilidad parrilleros
+
+App para que cada persona de los cursos de parrilleros registre qué días y horas tiene disponibles cada semana, y para que quien organiza vea la disponibilidad de todos.
+
+## Idioma
+
+- La interfaz, los textos del repo, los comentarios del código y las respuestas al usuario van en español.
+- Los mensajes de commit van en inglés, en imperativo y cortos ("Add weekly availability grid").
+
+## Stack (el mismo que funcionó en la app del TOEFL)
+
+- Vite + React + TypeScript + Tailwind 4 (`@theme`, colores con `light-dark()` para modo claro y oscuro).
+- vitest para las pruebas y zod para validar los datos que entran y salen de Supabase.
+- Las versiones de las dependencias se verifican con `npm view <paquete> version` antes de escribirlas. No se adivinan.
+
+## Datos: Supabase (plan Free)
+
+- La app es estática, así que los datos viven en Supabase (Postgres + Auth). El navegador habla con Supabase usando `@supabase/supabase-js`.
+- En el frontend solo va la URL del proyecto y la clave pública (anon/publishable). La clave `service_role` (o secret) nunca va en el código del frontend, ni en el repo, ni en los logs.
+- La clave pública es visible para cualquiera, así que la seguridad depende de Row Level Security: cada tabla tiene RLS activado y políticas explícitas antes de usarse. Cada persona edita solo su propia disponibilidad.
+- Las claves van en `.env.local` (ignorado por git). `.env.example` lista los nombres de las variables sin valores.
+- El esquema de la base vive en el repo como migraciones SQL (`supabase/migrations/`), no solo en el panel de Supabase.
+- Límites del plan Free a tener en cuenta: 2 proyectos activos, 0,5 GB de base por proyecto, y el proyecto se pausa tras una semana sin actividad (Supabase avisa por correo antes). Si se pausa, se reactiva desde el panel.
+
+## Publicación
+
+- GitHub Pages con GitHub Actions, igual que en el TOEFL: en cada push y PR corren `npm ci`, `npm run typecheck`, `npm test` y `npm run build`; solo en `main`, y si todo pasa, se publica. Si una prueba falla, no se publica nada.
+- Las variables públicas de Supabase se pasan al build como variables del repositorio en GitHub (`vars.`), no escritas en el workflow.
+- Con HashRouter las rutas funcionan en Pages sin configuración extra.
+
+## Forma de trabajar
+
+- Una rama y un PR por cambio. Nunca se trabaja directo en `main`.
+- Commit solo cuando el usuario lo pide.
+- El merge lo hace el usuario: `! gh pr merge N --rebase --delete-branch`.
+- Antes de dar algo por terminado: typecheck limpio, pruebas pasando y la app probada en el navegador (Chrome headless o la extensión), incluyendo un ancho de 320px.
+
+## Calidad mínima de la interfaz
+
+- Pensada primero para celular: la mayoría la va a usar desde el teléfono.
+- Se usa con teclado, con foco visible, etiquetas en cada campo y botones de al menos 44px de alto.
+- Contraste suficiente (WCAG AA) en modo claro y oscuro.
+- Textos simples, en el idioma de quien la usa: "Guardar disponibilidad", no "Submit".
+
+- Poco texto en pantalla: se usa desde el celular, así que cada vista muestra lo justo. Etiquetas cortas y sin párrafos de explicación.
+
+## Decisiones
+
+- Acceso: enlace mágico por correo (Supabase Auth). El correo que trae Supabase solo envía a miembros del equipo del proyecto y 2 correos por hora, así que hace falta un SMTP propio para que lo usen los participantes.
+- Solicitudes: la primera vez que alguien entra escribe su nombre y queda pendiente. Quien organiza la acepta o la rechaza desde la app. Al rechazarla se borra y la persona puede volver a pedir. Solo quien fue aceptado guarda disponibilidad.
+- Organizador: se marca desde el panel de Supabase. Ve la grilla de todos y puede filtrar por día.
+- Tiempo: bloques de 30 minutos, de 8:00 a 22:00, de lunes a domingo. Se cargan como rangos desde/hasta por día ("de 16:30 en adelante" = hasta las 22:00), no casilla por casilla.
+- Semanas: cada semana empieza vacía. Se puede cargar la semana en curso y la próxima; las anteriores quedan solo para consulta.
+
+## Pendiente
+
+- Qué proveedor de SMTP se usa para los correos de acceso.
