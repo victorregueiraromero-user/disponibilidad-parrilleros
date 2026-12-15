@@ -46,12 +46,8 @@ App para que cada persona de los cursos de parrilleros registre qué días y hor
 
 ## Decisiones
 
-- Acceso: enlace mágico por correo (Supabase Auth). El correo que trae Supabase solo envía a miembros del equipo del proyecto y 2 correos por hora, así que hace falta un SMTP propio para que lo usen los participantes.
+- Acceso: enlace mágico por correo (Supabase Auth). Los participantes no son miembros del equipo de Supabase, solo usuarios de la app. El correo que trae Supabase solo envía al equipo, así que se usa SMTP de Gmail (contraseña de aplicación), configurado en el panel. Con SMTP propio el límite empieza en 30 correos por hora (Authentication > Rate Limits).
 - Solicitudes: la primera vez que alguien entra escribe su nombre y queda pendiente. Quien organiza la acepta o la rechaza desde la app. Al rechazarla se borra y la persona puede volver a pedir. Solo quien fue aceptado guarda disponibilidad.
 - Organizador: se marca desde el panel de Supabase. Ve la grilla de todos y puede filtrar por día.
 - Tiempo: bloques de 30 minutos, de 8:00 a 22:00, de lunes a domingo. Se cargan como rangos desde/hasta por día ("de 16:30 en adelante" = hasta las 22:00), no casilla por casilla.
 - Semanas: cada semana empieza vacía. Se puede cargar la semana en curso y la próxima; las anteriores quedan solo para consulta.
-
-## Pendiente
-
-- Qué proveedor de SMTP se usa para los correos de acceso.

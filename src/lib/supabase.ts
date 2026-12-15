@@ -1,0 +1,39 @@
+import {createClient} from "@supabase/supabase-js";
+import {z} from "zod";
+import {idRow, nameSchema, profileRow, type Access} from "./access";
+
+const env = z.object({
+  VITE_SUPABASE_URL: z.url(),
+  VITE_SUPABASE_PUBLISHABLE_KEY: z.string().min(1),
+}).parse(import.meta.env);
+
+// Si el enlace del correo venció o ya se usó, Supabase vuelve con el error después del #.
+// Se limpia para que el router no lo tome como ruta.
+export const linkFailed = new URLSearchParams(location.hash.slice(1)).has("error_code");
+export const supabase = createClient(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_PUBLISHABLE_KEY);
+if (linkFailed) location.hash = "";
+
+// El enlace vuelve a esta misma página, sin ruta.
+export function sendLink(email: string) {
+  return supabase.auth.signInWithOtp({email, options: {emailRedirectTo: location.origin + location.pathname}});
+}
+
+// Por RLS cada consulta devuelve, como mucho, la fila de quien entró.
+export async function loadAccess(userId: string): Promise<Access> {
+  const [profile, member, organizer] = await Promise.all([
+    supabase.from("profiles").select("name").eq("id", userId).maybeSingle(),
+    supabase.from("members").select("user_id").eq("user_id", userId).maybeSingle(),
+    supabase.from("organizers").select("user_id").eq("user_id", userId).maybeSingle(),
+  ]);
+  for (const r of [profile, member, organizer]) if (r.error) throw r.error;
+  return {
+    name: profileRow.nullable().parse(profile.data)?.name ?? null,
+    member: idRow.nullable().parse(member.data) !== null,
+    organizer: idRow.nullable().parse(organizer.data) !== null,
+  };
+}
+
+export async function sendRequest(userId: string, name: string) {
+  const {error} = await supabase.from("profiles").insert({id: userId, name: nameSchema.parse(name)});
+  if (error) throw error;
+}
