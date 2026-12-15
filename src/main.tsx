@@ -1,8 +1,13 @@
-import {StrictMode} from "react";
+import {StrictMode, useEffect, useState} from "react";
 import {createRoot} from "react-dom/client";
 import {HashRouter, Routes, Route} from "react-router";
+import type {Session} from "@supabase/supabase-js";
 import "./styles.css";
 import {editableWeeks, weekLabel} from "./lib/week";
+import {step, type Access} from "./lib/access";
+import {linkFailed, loadAccess, supabase} from "./lib/supabase";
+import {Login, Pending, RequestForm} from "./Access";
+import {secondary} from "./ui";
 
 function Home() {
   const [current, next] = editableWeeks();
@@ -13,15 +18,55 @@ function Home() {
     </ul>);
 }
 
+// undefined mientras carga. Las rutas no se muestran hasta saber la sesión: al volver del enlace
+// los datos de acceso vienen después del # y el cliente de Supabase los quita al leerlos.
+function useSession() {
+  const [session, setSession] = useState<Session | null>();
+  useEffect(() => {
+    const {data} = supabase.auth.onAuthStateChange((_event, s) => setSession(s));
+    return () => data.subscription.unsubscribe();
+  }, []);
+  return session;
+}
+
+function useAccess(userId: string | undefined) {
+  const [access, setAccess] = useState<Access | "error">();
+  useEffect(() => {
+    setAccess(undefined);
+    if (!userId) return;
+    let live = true;
+    loadAccess(userId).then(a => live && setAccess(a), () => live && setAccess("error"));
+    return () => { live = false };
+  }, [userId]);
+  return [access, setAccess] as const;
+}
+
+function Content({session}: {session: Session | null | undefined}) {
+  const userId = session?.user.id;
+  const [access, setAccess] = useAccess(userId);
+
+  if (session === null) return <Login linkFailed={linkFailed} />;
+  if (session === undefined || access === undefined) return <p className="text-mut">Cargando…</p>;
+  if (access === "error") return <p role="alert" className="text-acc">No se pudo cargar. Recarga la página.</p>;
+
+  const s = step(access);
+  if (s === "name") return <RequestForm userId={userId!} onSent={name => setAccess({...access, name})} />;
+  if (s === "pending") return <Pending name={access.name!} />;
+  return (
+    <Routes>
+      <Route path="/" element={<Home />} />
+    </Routes>);
+}
+
 function App() {
+  const session = useSession();
   return (
     <div className="max-w-xl mx-auto px-4 pb-16">
-      <header className="py-4"><h1 className="text-xl font-bold">Disponibilidad</h1></header>
-      <main>
-        <Routes>
-          <Route path="/" element={<Home />} />
-        </Routes>
-      </main>
+      <header className="flex items-center justify-between gap-3 py-4">
+        <h1 className="text-xl font-bold">Disponibilidad</h1>
+        {session && <button type="button" className={secondary} onClick={() => supabase.auth.signOut()}>Salir</button>}
+      </header>
+      <main><Content session={session} /></main>
     </div>);
 }
 
