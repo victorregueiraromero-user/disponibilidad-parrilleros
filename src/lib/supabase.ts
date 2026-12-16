@@ -7,15 +7,16 @@ const env = z.object({
   VITE_SUPABASE_PUBLISHABLE_KEY: z.string().min(1),
 }).parse(import.meta.env);
 
-// Si el enlace del correo venció o ya se usó, Supabase vuelve con el error después del #.
+// Si la entrada con Google falla o se cancela, Supabase vuelve con el error después del #.
 // Se limpia para que el router no lo tome como ruta.
-export const linkFailed = new URLSearchParams(location.hash.slice(1)).has("error_code");
+const hash = new URLSearchParams(location.hash.slice(1));
+export const signInFailed = hash.has("error") || hash.has("error_code");
 export const supabase = createClient(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_PUBLISHABLE_KEY);
-if (linkFailed) location.hash = "";
+if (signInFailed) location.hash = "";
 
-// El enlace vuelve a esta misma página, sin ruta.
-export function sendLink(email: string) {
-  return supabase.auth.signInWithOtp({email, options: {emailRedirectTo: location.origin + location.pathname}});
+// Lleva a Google y vuelve a esta misma página, sin ruta.
+export function signInWithGoogle() {
+  return supabase.auth.signInWithOAuth({provider: "google", options: {redirectTo: location.origin + location.pathname}});
 }
 
 // Por RLS cada consulta devuelve, como mucho, la fila de quien entró.
