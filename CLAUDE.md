@@ -46,7 +46,7 @@ App para que cada persona de los cursos de parrilleros registre qué días y hor
 
 ## Decisiones
 
-- Acceso: "Entrar con Google" (Supabase Auth, proveedor Google). Los participantes no son miembros del equipo de Supabase, solo usuarios de la app, y no hace falta SMTP. El cliente OAuth vive en Google Cloud Console y se registra en el panel de Supabase; su pantalla debe estar publicada (no en "Testing") para que entre cualquier cuenta de Google.
+- Acceso: botón oficial "Continuar con Google" (Google Identity Services, ventana emergente) y `signInWithIdToken` de Supabase, con nonce. Los participantes no son miembros del equipo de Supabase, solo usuarios de la app, y no hace falta SMTP. El cliente OAuth vive en Google Cloud Console (orígenes de JavaScript: la URL de Pages, `http://localhost` y `http://localhost:5173`), su Client ID va en `VITE_GOOGLE_CLIENT_ID` y el secret solo en el panel de Supabase. La pantalla de consentimiento debe estar publicada (no en "Testing") para que entre cualquier cuenta de Google. El botón de Google mide 40px de alto y no se puede cambiar.
 - Solicitudes: la primera vez que alguien entra escribe su nombre y queda pendiente. Quien organiza la acepta o la rechaza desde la app. Al rechazarla se borra y la persona puede volver a pedir. Solo quien fue aceptado guarda disponibilidad.
 - Organizador: se marca desde el panel de Supabase. Ve la grilla de todos y puede filtrar por día.
 - Tiempo: bloques de 30 minutos, de 8:00 a 22:00, de lunes a domingo. Se cargan como rangos desde/hasta por día ("de 16:30 en adelante" = hasta las 22:00), no casilla por casilla.

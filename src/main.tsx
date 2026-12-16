@@ -6,7 +6,7 @@ import "./styles.css";
 import {editableWeeks, weekLabel} from "./lib/week";
 import {step, type Access} from "./lib/access";
 import {z} from "zod";
-import {loadAccess, signInFailed, supabase} from "./lib/supabase";
+import {loadAccess, supabase} from "./lib/supabase";
 import {Login, Pending, RequestForm} from "./Access";
 import {Requests} from "./Requests";
 import {Week} from "./Week";
@@ -34,8 +34,7 @@ function Home({access}: {access: Access}) {
     </div>);
 }
 
-// undefined mientras carga. Las rutas no se muestran hasta saber la sesión: al volver del enlace
-// los datos de acceso vienen después del # y el cliente de Supabase los quita al leerlos.
+// undefined mientras se lee la sesión guardada.
 function useSession() {
   const [session, setSession] = useState<Session | null>();
   useEffect(() => {
@@ -61,7 +60,7 @@ function Content({session}: {session: Session | null | undefined}) {
   const userId = session?.user.id;
   const [access, setAccess] = useAccess(userId);
 
-  if (session === null) return <Login failed={signInFailed} />;
+  if (session === null) return <Login />;
   if (session === undefined || access === undefined) return <p className="text-mut">Cargando…</p>;
   if (access === "error") return <p role="alert" className="text-acc">No se pudo cargar. Recarga la página.</p>;
 

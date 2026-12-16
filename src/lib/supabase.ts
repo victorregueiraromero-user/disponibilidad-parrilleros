@@ -5,18 +5,15 @@ import {idRow, nameSchema, pendingRequests, profileRow, requestRow, type Access,
 const env = z.object({
   VITE_SUPABASE_URL: z.url(),
   VITE_SUPABASE_PUBLISHABLE_KEY: z.string().min(1),
+  VITE_GOOGLE_CLIENT_ID: z.string().endsWith(".apps.googleusercontent.com"),
 }).parse(import.meta.env);
 
-// Si la entrada con Google falla o se cancela, Supabase vuelve con el error después del #.
-// Se limpia para que el router no lo tome como ruta.
-const hash = new URLSearchParams(location.hash.slice(1));
-export const signInFailed = hash.has("error") || hash.has("error_code");
-export const supabase = createClient(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_PUBLISHABLE_KEY);
-if (signInFailed) location.hash = "";
+export const googleClientId = env.VITE_GOOGLE_CLIENT_ID;
 
-// Lleva a Google y vuelve a esta misma página, sin ruta.
-export function signInWithGoogle() {
-  return supabase.auth.signInWithOAuth({provider: "google", options: {redirectTo: location.origin + location.pathname}});
+export const supabase = createClient(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_PUBLISHABLE_KEY);
+
+export function signInWithGoogleToken(token: string, nonce: string) {
+  return supabase.auth.signInWithIdToken({provider: "google", token, nonce});
 }
 
 // Por RLS cada consulta devuelve, como mucho, la fila de quien entró.
