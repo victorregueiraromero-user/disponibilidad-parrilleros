@@ -72,8 +72,10 @@ export function dayDate(monday: string, day: number): string {
     .format(new Date(`${addDays(monday, day)}T00:00:00Z`));
 }
 
-// Rango nuevo para un día: desde donde termina el último hasta las 22:00. null si el día ya llega a las 22:00.
-export function nextRange(ranges: Range[], day: number): Range | null {
-  const from = Math.max(0, ...ranges.filter(r => r.day === day).map(r => r.to));
-  return from < SLOTS_PER_DAY ? {day, from, to: SLOTS_PER_DAY} : null;
+// Llena o vacía los bloques de a a b (incluidos, del mismo día): se llenan si a estaba vacío.
+export function toggleRange(slots: number[], a: number, b: number): number[] {
+  const fill = !slots.includes(a);
+  const set = new Set(slots);
+  for (let s = Math.min(a, b); s <= Math.max(a, b); s++) fill ? set.add(s) : set.delete(s);
+  return [...set].sort((x, y) => x - y);
 }
