@@ -9,6 +9,7 @@ import {z} from "zod";
 import {loadAccess, supabase} from "./lib/supabase";
 import {Login, Pending, RequestForm} from "./Access";
 import {Requests} from "./Requests";
+import {Team} from "./Team";
 import {Week} from "./Week";
 import {secondary} from "./ui";
 
@@ -30,6 +31,7 @@ function Home({access}: {access: Access}) {
         {row("Esta semana", current)}
         {row("Próxima", next)}
       </ul>
+      {access.organizer && <Link to={`/equipo/${current}`} className={`${secondary} inline-flex items-center justify-center`}>Ver disponibilidad</Link>}
       {access.organizer && <Link to="/solicitudes" className={`${secondary} inline-flex items-center justify-center`}>Solicitudes</Link>}
     </div>);
 }
@@ -76,6 +78,7 @@ function Content({session}: {session: Session | null | undefined}) {
       <Route path="/" element={<Home access={access} />} />
       {access.member && <Route path="/semana/:monday" element={<Week userId={userId!} />} />}
       {access.organizer && <Route path="/solicitudes" element={<Requests />} />}
+      {access.organizer && <Route path="/equipo/:monday" element={<Team />} />}
     </Routes>);
 }
 

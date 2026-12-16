@@ -1,5 +1,6 @@
 import {createClient} from "@supabase/supabase-js";
 import {z} from "zod";
+import {teamRow, teamWeek, type Person} from "./team";
 import {idRow, nameSchema, pendingRequests, profileRow, requestRow, type Access, type Request} from "./access";
 
 const env = z.object({
@@ -70,4 +71,15 @@ export async function loadWeek(userId: string, monday: string): Promise<number[]
 export async function saveWeek(userId: string, monday: string, slots: number[]) {
   const {error} = await supabase.from("availability").upsert({user_id: userId, week_start: monday, slots});
   if (error) throw error;
+}
+
+// Solo quien organiza lee los perfiles, miembros y horarios de todos (RLS).
+export async function loadTeam(monday: string): Promise<Person[]> {
+  const [profiles, members, rows] = await Promise.all([
+    supabase.from("profiles").select("id, name"),
+    supabase.from("members").select("user_id"),
+    supabase.from("availability").select("user_id, slots").eq("week_start", monday),
+  ]);
+  for (const r of [profiles, members, rows]) if (r.error) throw r.error;
+  return teamWeek(requestRow.array().parse(profiles.data), idRow.array().parse(members.data).map(m => m.user_id), teamRow.array().parse(rows.data));
 }
