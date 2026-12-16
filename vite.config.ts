@@ -6,4 +6,6 @@ import tailwindcss from "@tailwindcss/vite";
 export default defineConfig({
   base: "./", // rutas relativas: funciona en /disponibilidad-parrilleros/ y en local
   plugins: [react(), tailwindcss()],
+  // Google pide este encabezado para probar su botón en http://localhost (developers.google.com/identity/gsi/web/guides/get-google-api-clientid).
+  server: {headers: {"Referrer-Policy": "no-referrer-when-downgrade"}},
 });
