@@ -57,3 +57,23 @@ export function weekLabel(monday: string): string {
   const start = sameMonth ? fmt(monday, {day: "numeric"}) : fmt(monday, {day: "numeric", month: "short"});
   return `${start} al ${fmt(sunday, {day: "numeric", month: "short"})}`;
 }
+
+export const DAYS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
+
+// Borde de bloque a hora: 0 = "8:00", 17 = "16:30", 28 = "22:00".
+export function edgeTime(edge: number): string {
+  const minutes = 8 * 60 + edge * 30;
+  return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
+}
+
+// "14 dic": la fecha de un día de la semana.
+export function dayDate(monday: string, day: number): string {
+  return new Intl.DateTimeFormat("es-MX", {day: "numeric", month: "short", timeZone: "UTC"})
+    .format(new Date(`${addDays(monday, day)}T00:00:00Z`));
+}
+
+// Rango nuevo para un día: desde donde termina el último hasta las 22:00. null si el día ya llega a las 22:00.
+export function nextRange(ranges: Range[], day: number): Range | null {
+  const from = Math.max(0, ...ranges.filter(r => r.day === day).map(r => r.to));
+  return from < SLOTS_PER_DAY ? {day, from, to: SLOTS_PER_DAY} : null;
+}
