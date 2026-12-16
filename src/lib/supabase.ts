@@ -1,6 +1,6 @@
 import {createClient} from "@supabase/supabase-js";
 import {z} from "zod";
-import {idRow, nameSchema, profileRow, type Access} from "./access";
+import {idRow, nameSchema, pendingRequests, profileRow, requestRow, type Access, type Request} from "./access";
 
 const env = z.object({
   VITE_SUPABASE_URL: z.url(),
@@ -35,5 +35,27 @@ export async function loadAccess(userId: string): Promise<Access> {
 
 export async function sendRequest(userId: string, name: string) {
   const {error} = await supabase.from("profiles").insert({id: userId, name: nameSchema.parse(name)});
+  if (error) throw error;
+}
+
+// Solo quien organiza ve todos los perfiles y miembros (RLS).
+export async function loadRequests(): Promise<Request[]> {
+  const [profiles, members] = await Promise.all([
+    supabase.from("profiles").select("id, name"),
+    supabase.from("members").select("user_id"),
+  ]);
+  if (profiles.error) throw profiles.error;
+  if (members.error) throw members.error;
+  return pendingRequests(requestRow.array().parse(profiles.data), idRow.array().parse(members.data).map(m => m.user_id));
+}
+
+export async function acceptRequest(id: string) {
+  const {error} = await supabase.from("members").insert({user_id: id});
+  if (error) throw error;
+}
+
+// Borra el perfil: la persona vuelve a escribir su nombre y puede pedir de nuevo.
+export async function rejectRequest(id: string) {
+  const {error} = await supabase.from("profiles").delete().eq("id", id);
   if (error) throw error;
 }

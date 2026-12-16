@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest";
-import {nameSchema, step} from "./access";
+import {nameSchema, pendingRequests, step} from "./access";
 
 describe("acceso", () => {
   it("sin nombre, primero pide acceso", () => {
@@ -22,5 +22,12 @@ describe("acceso", () => {
     expect(nameSchema.parse("  Ana  ")).toBe("Ana");
     expect(nameSchema.safeParse("   ").success).toBe(false);
     expect(nameSchema.safeParse("a".repeat(61)).success).toBe(false);
+  });
+});
+
+describe("solicitudes", () => {
+  it("quedan las que no fueron aceptadas, ordenadas por nombre", () => {
+    const ana = {id: "a", name: "Ana"}, beto = {id: "b", name: "Beto"}, ulises = {id: "u", name: "Úrsula"};
+    expect(pendingRequests([ulises, beto, ana], ["b"])).toEqual([ana, ulises]);
   });
 });
