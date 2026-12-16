@@ -4,7 +4,7 @@ import {Link, useParams} from "react-router";
 import {DAYS, SLOTS_PER_DAY, addDays, dayDate, edgeTime, editableWeeks, mondayOf, slotsToRanges, today, weekLabel} from "./lib/week";
 import {busiestSlot, heat, whoAt, type Person} from "./lib/team";
 import {loadTeam} from "./lib/supabase";
-import {field, secondary} from "./ui";
+import {field, quiet, secondary} from "./ui";
 
 const hours = Array.from({length: SLOTS_PER_DAY}, (_, i) => i);
 const bar = "grid grid-cols-[repeat(28,minmax(0,1fr))] gap-px";
@@ -26,7 +26,7 @@ export function Team() {
     return () => { live = false };
   }, [monday, valid]);
 
-  const back = <Link to="/" className={`${secondary} inline-flex items-center`}>Volver</Link>;
+  const back = <Link to="/" className={`${quiet} -mr-3`}>‹ Volver</Link>;
   if (!valid) return <div className="grid gap-4 justify-items-start"><p>Esa semana no existe.</p>{back}</div>;
 
   const nav = (
@@ -36,7 +36,7 @@ export function Team() {
     </nav>);
   const header = (
     <div className="flex items-center justify-between gap-3">
-      <h2 className="text-lg font-semibold">{weekLabel(monday)}</h2>
+      <h2 className="font-display text-2xl font-bold">{weekLabel(monday)}</h2>
       {back}
     </div>);
 
@@ -57,11 +57,11 @@ export function Team() {
         {DAYS.map((name, d) => (
           <button key={d} type="button" aria-pressed={d === day} aria-label={`${name} ${dayDate(monday, d)}`}
             onClick={() => { setDay(d); setSlot(null); }}
-            className={`flex min-h-13 flex-col items-center justify-center rounded-lg border leading-tight ${d === day ? "border-acc bg-acc text-bg" : "border-edge"}`}>
-            <b className="text-sm">{name[0]}</b><span className="text-xs">{dayDate(monday, d).split(" ")[0]}</span>
+            className={`flex min-h-13 flex-col items-center justify-center rounded-lg leading-tight transition duration-150 active:scale-[.95] ${d === day ? "bg-acc text-bg" : "bg-soft hover:bg-raise"}`}>
+            <b className="font-display text-base">{name[0]}</b><span className="text-xs">{dayDate(monday, d).split(" ")[0]}</span>
           </button>))}
       </div>
-      <h3 className="font-semibold">{DAYS[day]} {dayDate(monday, day)}</h3>
+      <h3 className="font-display text-xl font-semibold">{DAYS[day]} {dayDate(monday, day)}</h3>
       <div className="grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-x-2 gap-y-3">
         <span />
         <div className={`${bar} text-[11px] text-mut`} aria-hidden="true">
@@ -73,7 +73,7 @@ export function Team() {
             const s = dayStart + h, n = whoAt(list, s).length, c = heat(n, total);
             return <button key={h} type="button" aria-label={`${edgeTime(h)}, ${n} de ${total}`} onClick={() => setSlot(s)}
               style={{background: c.bg, color: c.fg}}
-              className={`h-8 rounded-sm p-0 text-[10px] font-bold ${s === at ? "ring-2 ring-ink" : ""}`}>{n || ""}</button>;
+              className={`h-8 rounded-sm p-0 text-[10px] font-bold transition-shadow ${s === at ? "ring-2 ring-ink" : ""}`}>{n || ""}</button>;
           })}
         </div>
         {list.map(p => {
@@ -81,8 +81,10 @@ export function Team() {
           return [
             <span key={`${p.id}-n`} className="truncate text-sm">{p.name}</span>,
             <div key={`${p.id}-b`} className="grid gap-0.5">
-              <div className={`${bar} h-4`} aria-hidden="true">
-                {hours.map(h => <span key={h} className={`rounded-sm ${mine.has(dayStart + h) ? "bg-acc" : "bg-soft"}`} />)}
+              <div key={day} className={`${bar} h-4`} aria-hidden="true">
+                {hours.map(h => mine.has(dayStart + h)
+                  ? <span key={h} className="rounded-sm bg-acc" style={{animation: `ignite .3s ease-out ${h * 14}ms backwards`}} />
+                  : <span key={h} className="rounded-sm bg-soft" />)}
               </div>
               <span className="text-xs text-mut">{ranges.length ? ranges.map(r => `${edgeTime(r.from)} a ${edgeTime(r.to)}`).join(", ") : "Sin horarios"}</span>
             </div>];
@@ -94,7 +96,7 @@ export function Team() {
           {hours.map(h => <option key={h} value={h}>{edgeTime(h)} · {whoAt(list, dayStart + h).length} de {total}</option>)}
         </select>
       </label>
-      <div role="status" className="grid gap-1 rounded-lg bg-soft p-3 text-sm">
+      <div role="status" key={at} className="grid gap-1 rounded-lg bg-soft p-3 text-sm animate-[rise_.2s_ease-out]">
         <b>{DAYS[day].slice(0, 3)} {edgeTime(at - dayStart)} · {yes.length} de {total}</b>
         <span>{yes.length ? `Pueden: ${yes.map(p => p.name).join(", ")}` : "Nadie puede"}</span>
         <span className="text-mut">{no.length ? `No pueden: ${no.map(p => p.name).join(", ")}` : "Pueden todos"}</span>

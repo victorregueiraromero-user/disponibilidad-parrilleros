@@ -11,7 +11,7 @@ import {Login, Pending, RequestForm} from "./Access";
 import {Requests} from "./Requests";
 import {Team} from "./Team";
 import {Week} from "./Week";
-import {secondary} from "./ui";
+import {quiet, secondary} from "./ui";
 
 // Los miembros abren cada semana para cargarla; quien organiza sin ser miembro solo las ve.
 function Home({access}: {access: Access}) {
@@ -21,7 +21,7 @@ function Home({access}: {access: Access}) {
     return (
       <li key={monday}>
         {access.member
-          ? <Link to={`/semana/${monday}`} className="flex min-h-11 items-center justify-between gap-3 py-3">{content}<span aria-hidden="true">›</span></Link>
+          ? <Link to={`/semana/${monday}`} className="group -mx-3 flex min-h-11 items-center justify-between gap-3 rounded-lg px-3 py-3 transition hover:bg-soft active:bg-soft">{content}<span aria-hidden="true" className="text-acc transition group-hover:translate-x-0.5">›</span></Link>
           : <div className="flex justify-between gap-3 py-3">{content}</div>}
       </li>);
   };
@@ -87,8 +87,8 @@ function App() {
   return (
     <div className="max-w-xl mx-auto px-4 pb-16">
       <header className="flex items-center justify-between gap-3 py-4">
-        <h1 className="text-xl font-bold">Disponibilidad</h1>
-        {session && <button type="button" className={secondary} onClick={() => supabase.auth.signOut()}>Salir</button>}
+        <h1 className="font-display text-3xl font-extrabold">Disponibilidad</h1>
+        {session && <button type="button" className={`${quiet} -mr-3`} onClick={() => supabase.auth.signOut()}>Salir</button>}
       </header>
       <main><Content session={session} /></main>
     </div>);
