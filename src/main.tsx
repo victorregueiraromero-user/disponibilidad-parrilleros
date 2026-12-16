@@ -8,17 +8,28 @@ import {step, type Access} from "./lib/access";
 import {linkFailed, loadAccess, supabase} from "./lib/supabase";
 import {Login, Pending, RequestForm} from "./Access";
 import {Requests} from "./Requests";
+import {Week} from "./Week";
 import {secondary} from "./ui";
 
-function Home({organizer}: {organizer: boolean}) {
+// Los miembros abren cada semana para cargarla; quien organiza sin ser miembro solo las ve.
+function Home({access}: {access: Access}) {
   const [current, next] = editableWeeks();
+  const row = (label: string, monday: string) => {
+    const content = <span className="flex flex-1 justify-between gap-3"><span>{label}</span><span className="text-mut">{weekLabel(monday)}</span></span>;
+    return (
+      <li key={monday}>
+        {access.member
+          ? <Link to={`/semana/${monday}`} className="flex min-h-11 items-center justify-between gap-3 py-3">{content}<span aria-hidden="true">›</span></Link>
+          : <div className="flex justify-between gap-3 py-3">{content}</div>}
+      </li>);
+  };
   return (
     <div className="grid gap-6">
       <ul className="divide-y divide-line border-y border-line">
-        <li className="flex justify-between gap-3 py-3"><span>Esta semana</span><span className="text-mut">{weekLabel(current)}</span></li>
-        <li className="flex justify-between gap-3 py-3"><span>Próxima</span><span className="text-mut">{weekLabel(next)}</span></li>
+        {row("Esta semana", current)}
+        {row("Próxima", next)}
       </ul>
-      {organizer && <Link to="/solicitudes" className={`${secondary} inline-flex items-center justify-center`}>Solicitudes</Link>}
+      {access.organizer && <Link to="/solicitudes" className={`${secondary} inline-flex items-center justify-center`}>Solicitudes</Link>}
     </div>);
 }
 
@@ -58,7 +69,8 @@ function Content({session}: {session: Session | null | undefined}) {
   if (s === "pending") return <Pending name={access.name!} />;
   return (
     <Routes>
-      <Route path="/" element={<Home organizer={access.organizer} />} />
+      <Route path="/" element={<Home access={access} />} />
+      {access.member && <Route path="/semana/:monday" element={<Week userId={userId!} />} />}
       {access.organizer && <Route path="/solicitudes" element={<Requests />} />}
     </Routes>);
 }

@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest";
-import {editableWeeks, mondayOf, rangeToSlots, slotsToRanges, today, weekLabel} from "./week";
+import {dayDate, edgeTime, editableWeeks, mondayOf, nextRange, rangeToSlots, slotsToRanges, today, weekLabel} from "./week";
 
 describe("bloques", () => {
   it("de 16:30 en adelante el martes son los bloques 17 a 27 del día 1", () => {
@@ -46,5 +46,22 @@ describe("semanas", () => {
   it("nombre corto de la semana", () => {
     expect(weekLabel("2026-12-07")).toBe("7 al 13 dic");
     expect(weekLabel("2026-12-28")).toBe("28 dic al 3 ene");
+  });
+});
+
+describe("edición", () => {
+  it("bordes a hora", () => {
+    expect([edgeTime(0), edgeTime(17), edgeTime(28)]).toEqual(["8:00", "16:30", "22:00"]);
+  });
+
+  it("fecha de cada día", () => {
+    expect(dayDate("2026-12-28", 0)).toBe("28 dic");
+    expect(dayDate("2026-12-28", 4)).toBe("1 ene");
+  });
+
+  it("un horario nuevo empieza donde termina el último del día", () => {
+    expect(nextRange([], 3)).toEqual({day: 3, from: 0, to: 28});
+    expect(nextRange([{day: 3, from: 2, to: 10}, {day: 4, from: 0, to: 20}], 3)).toEqual({day: 3, from: 10, to: 28});
+    expect(nextRange([{day: 3, from: 17, to: 28}], 3)).toBeNull();
   });
 });

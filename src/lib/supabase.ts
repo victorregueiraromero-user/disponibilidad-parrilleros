@@ -59,3 +59,17 @@ export async function rejectRequest(id: string) {
   const {error} = await supabase.from("profiles").delete().eq("id", id);
   if (error) throw error;
 }
+
+const weekRow = z.object({slots: z.array(z.number().int().min(0).max(195))});
+
+export async function loadWeek(userId: string, monday: string): Promise<number[]> {
+  const {data, error} = await supabase.from("availability").select("slots").eq("user_id", userId).eq("week_start", monday).maybeSingle();
+  if (error) throw error;
+  return weekRow.nullable().parse(data)?.slots ?? [];
+}
+
+// La base solo acepta la semana en curso y la próxima, y solo de miembros aceptados (RLS).
+export async function saveWeek(userId: string, monday: string, slots: number[]) {
+  const {error} = await supabase.from("availability").upsert({user_id: userId, week_start: monday, slots});
+  if (error) throw error;
+}
