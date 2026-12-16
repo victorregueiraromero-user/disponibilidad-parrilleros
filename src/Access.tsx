@@ -1,28 +1,41 @@
 // Entrar con Google y pedir acceso con el nombre.
-import {useEffect, useState, type FormEvent} from "react";
-import {sendRequest, signInWithGoogle} from "./lib/supabase";
+import {useEffect, useRef, useState, type FormEvent} from "react";
+import {loadGoogle, makeNonce} from "./lib/google";
+import {googleClientId, sendRequest, signInWithGoogleToken} from "./lib/supabase";
 import {field, primary} from "./ui";
 
-export function Login({failed}: {failed: boolean}) {
-  const [state, setState] = useState<"idle" | "going" | "error">("idle");
+export function Login() {
+  const button = useRef<HTMLDivElement>(null);
+  const [error, setError] = useState<"load" | "signin" | null>(null);
 
-  // Si vuelve con "atrás" desde Google, el navegador puede restaurar la página con el botón desactivado.
   useEffect(() => {
-    const reset = (e: PageTransitionEvent) => { if (e.persisted) setState("idle"); };
-    addEventListener("pageshow", reset);
-    return () => removeEventListener("pageshow", reset);
+    let live = true;
+    Promise.all([loadGoogle(), makeNonce()]).then(([google, {nonce, hashed}]) => {
+      if (!live || !button.current) return;
+      google.initialize({
+        client_id: googleClientId,
+        nonce: hashed,
+        // Al abrir la sesión, onAuthStateChange cambia la pantalla.
+        callback: async ({credential}) => {
+          const {error} = await signInWithGoogleToken(credential, nonce);
+          if (live && error) setError("signin");
+        },
+      });
+      google.renderButton(button.current, {
+        type: "standard", size: "large", text: "continue_with", shape: "pill", locale: "es",
+        theme: matchMedia("(prefers-color-scheme: dark)").matches ? "filled_black" : "outline",
+        width: Math.min(400, button.current.offsetWidth),
+      });
+    }, () => live && setError("load"));
+    return () => { live = false };
   }, []);
-
-  async function go() {
-    setState("going");
-    const {error} = await signInWithGoogle();
-    if (error) setState("error");
-  }
 
   return (
     <div className="grid gap-3">
-      <button type="button" className={primary} disabled={state === "going"} onClick={go}>Entrar con Google</button>
-      {(state === "error" || (state === "idle" && failed)) && <p role="alert" className="text-acc">No se pudo entrar. Intenta de nuevo.</p>}
+      <div ref={button} className="flex min-h-11 justify-center" />
+      {error && <p role="alert" className="text-acc">
+        {error === "load" ? "No se pudo cargar el botón de Google. Recarga la página." : "No se pudo entrar. Intenta de nuevo."}
+      </p>}
     </div>);
 }
 
