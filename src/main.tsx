@@ -1,21 +1,25 @@
 import {StrictMode, useEffect, useState} from "react";
 import {createRoot} from "react-dom/client";
-import {HashRouter, Routes, Route} from "react-router";
+import {HashRouter, Link, Routes, Route} from "react-router";
 import type {Session} from "@supabase/supabase-js";
 import "./styles.css";
 import {editableWeeks, weekLabel} from "./lib/week";
 import {step, type Access} from "./lib/access";
 import {linkFailed, loadAccess, supabase} from "./lib/supabase";
 import {Login, Pending, RequestForm} from "./Access";
+import {Requests} from "./Requests";
 import {secondary} from "./ui";
 
-function Home() {
+function Home({organizer}: {organizer: boolean}) {
   const [current, next] = editableWeeks();
   return (
-    <ul className="divide-y divide-line border-y border-line">
-      <li className="flex justify-between gap-3 py-3"><span>Esta semana</span><span className="text-mut">{weekLabel(current)}</span></li>
-      <li className="flex justify-between gap-3 py-3"><span>Próxima</span><span className="text-mut">{weekLabel(next)}</span></li>
-    </ul>);
+    <div className="grid gap-6">
+      <ul className="divide-y divide-line border-y border-line">
+        <li className="flex justify-between gap-3 py-3"><span>Esta semana</span><span className="text-mut">{weekLabel(current)}</span></li>
+        <li className="flex justify-between gap-3 py-3"><span>Próxima</span><span className="text-mut">{weekLabel(next)}</span></li>
+      </ul>
+      {organizer && <Link to="/solicitudes" className={`${secondary} inline-flex items-center justify-center`}>Solicitudes</Link>}
+    </div>);
 }
 
 // undefined mientras carga. Las rutas no se muestran hasta saber la sesión: al volver del enlace
@@ -54,7 +58,8 @@ function Content({session}: {session: Session | null | undefined}) {
   if (s === "pending") return <Pending name={access.name!} />;
   return (
     <Routes>
-      <Route path="/" element={<Home />} />
+      <Route path="/" element={<Home organizer={access.organizer} />} />
+      {access.organizer && <Route path="/solicitudes" element={<Requests />} />}
     </Routes>);
 }
 
