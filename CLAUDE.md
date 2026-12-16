@@ -42,6 +42,9 @@ App para que cada persona de los cursos de parrilleros registre qué días y hor
 - Siempre en modo oscuro (carbón y naranja), sin seguir el modo del sistema. Contraste suficiente (WCAG AA).
 - Textos simples, en el idioma de quien la usa: "Guardar disponibilidad", no "Submit".
 
+- Títulos con Big Shoulders Display (letra de rótulo, `font-display`); el texto normal con la letra del sistema.
+- Movimiento solo como respuesta a lo que toca la persona (la grilla se enciende como brasa desde la hora de inicio, el guardado confirma, las filas salen). Nada se mueve solo, salvo el inicio marcado que late mientras espera. Con "reducir movimiento" todo queda quieto (`styles.css`).
+- Botones: el principal naranja; los secundarios rellenos en gris cálido; Volver y Salir discretos (`quiet` en `src/ui.ts`).
 - Poco texto en pantalla: se usa desde el celular, así que cada vista muestra lo justo. Etiquetas cortas y sin párrafos de explicación.
 
 ## Decisiones

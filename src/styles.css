@@ -1,20 +1,45 @@
 @import "tailwindcss";
+@import "@fontsource-variable/big-shoulders-display";
 
 /* Carbón y naranja, siempre oscuro. Medido: ink, mut y acc llegan a 4.5:1 sobre bg y soft; edge a 3:1; bg sobre acc 6.6:1. */
 @theme {
   --font-sans: system-ui, sans-serif;
+  --font-display: "Big Shoulders Display Variable", system-ui, sans-serif;  /* letra de rótulo, solo títulos */
   --color-bg: #1c1b1a;
-  --color-soft: #2c2a28;    /* campos y casillas vacías */
+  --color-soft: #2c2a28;    /* campos, casillas vacías y botones secundarios */
+  --color-raise: #3a3633;   /* secundario al pasar el puntero */
   --color-ink: #f2efe9;
   --color-mut: #a9a39b;
   --color-line: #33302d;    /* separadores, decorativo */
-  --color-edge: #7d766e;    /* borde de controles */
+  --color-edge: #7d766e;    /* borde de campos */
   --color-acc: #ff7a30;     /* naranja */
-  --color-anchor: #5a3420;  /* inicio marcado en la grilla, con anillo naranja */
+  --color-acc-hi: #ff9152;  /* naranja al pasar el puntero (bg sobre él: 7.7:1) */
+  --color-acc-lo: #e8651c;  /* naranja al presionar (bg sobre él: 5.2:1) */
+  --color-anchor: #5a3420;  /* inicio marcado en la grilla */
 }
 
 :root { color-scheme: dark }
 body { @apply bg-bg text-ink font-sans m-0 leading-normal antialiased }
 :focus-visible { outline: 2px solid var(--color-acc); outline-offset: 2px }
+
+/* La brasa: una casilla se enciende (pasa por un naranja claro) o se apaga. */
+@keyframes ignite {
+  from { background-color: var(--color-soft); transform: scale(.85) }
+  45% { background-color: #ffc196; transform: scale(1.06) }
+  to { background-color: var(--color-acc); transform: scale(1) }
+}
+@keyframes douse {
+  from { background-color: var(--color-acc) }
+  to { background-color: var(--color-soft) }
+}
+/* El inicio marcado late mientras espera la hora final. */
+@keyframes ember {
+  0%, 100% { box-shadow: inset 0 0 0 2px var(--color-acc), 0 0 0 0 rgb(255 122 48 / 0) }
+  50% { box-shadow: inset 0 0 0 2px var(--color-acc), 0 0 12px 2px rgb(255 122 48 / .5) }
+}
+@keyframes rise { from { opacity: 0; transform: translateY(4px) } }
+@keyframes pop { from { transform: scale(.4); opacity: 0 } 60% { transform: scale(1.15) } }
+@keyframes leave { to { opacity: 0; transform: translateX(24px) } }
+@keyframes spin { to { transform: rotate(360deg) } }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important } }

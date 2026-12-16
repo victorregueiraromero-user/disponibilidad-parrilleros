@@ -33,6 +33,7 @@ export function Login() {
   return (
     <div className="grid gap-3">
       {/* El iframe de Google es claro: sin esto el navegador le pone fondo blanco en la página oscura. */}
+      <p className="text-mut">Entra para cargar tus horarios de la semana.</p>
       <div ref={button} className="flex min-h-11 justify-center [color-scheme:light]" />
       {error && <p role="alert" className="text-acc">
         {error === "load" ? "No se pudo cargar el botón de Google. Recarga la página." : "No se pudo entrar. Intenta de nuevo."}
@@ -69,7 +70,7 @@ export function RequestForm({userId, initialName, onSent}: {userId: string; init
 export function Pending({name}: {name: string}) {
   return (
     <div className="grid gap-1">
-      <p className="font-semibold">Solicitud enviada</p>
+      <p className="font-display text-2xl font-bold">Solicitud enviada</p>
       <p className="text-mut">{name}, falta que te acepten.</p>
     </div>);
 }

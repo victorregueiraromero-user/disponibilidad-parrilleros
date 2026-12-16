@@ -3,7 +3,7 @@ import {useEffect, useState} from "react";
 import {Link, useParams} from "react-router";
 import {DAYS, SLOTS_PER_DAY, dayDate, edgeTime, editableWeeks, slotsToRanges, toggleRange, weekLabel} from "./lib/week";
 import {loadWeek, saveWeek} from "./lib/supabase";
-import {primary, secondary} from "./ui";
+import {primary, quiet} from "./ui";
 
 const cols = "grid grid-cols-[2.75rem_repeat(7,minmax(0,1fr))] gap-0.5";
 const rows = Array.from({length: SLOTS_PER_DAY}, (_, i) => i);
@@ -14,6 +14,8 @@ export function Week({userId}: {userId: string}) {
   const [slots, setSlots] = useState<number[] | "error">();
   const [anchor, setAnchor] = useState<number | null>(null);
   const [save, setSave] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  // Las casillas que acaban de cambiar, para encenderlas o apagarlas una tras otra desde el inicio.
+  const [flash, setFlash] = useState<{id: number; slots: number[]; on: boolean; from: number} | null>(null);
 
   useEffect(() => {
     if (!editable) return;
@@ -22,7 +24,7 @@ export function Week({userId}: {userId: string}) {
     return () => { live = false };
   }, [userId, monday, editable]);
 
-  const back = <Link to="/" className={`${secondary} inline-flex items-center`}>Volver</Link>;
+  const back = <Link to="/" className={`${quiet} -mr-3`}>‹ Volver</Link>;
   if (!editable) return <div className="grid gap-4 justify-items-start"><p>Esa semana no se puede cargar.</p>{back}</div>;
   if (slots === undefined) return <p className="text-mut">Cargando…</p>;
   if (slots === "error") return <p role="alert" className="text-acc">No se pudo cargar. Recarga la página.</p>;
@@ -34,8 +36,13 @@ export function Week({userId}: {userId: string}) {
   function tap(slot: number) {
     setSave("idle");
     // El primer toque marca el inicio; el segundo, en el mismo día, llena o vacía el rango.
-    if (anchor === null || dayOf(anchor) !== dayOf(slot)) return setAnchor(slot);
-    setSlots(toggleRange(list, anchor, slot));
+    if (anchor === null || dayOf(anchor) !== dayOf(slot)) {
+      setFlash(null);
+      return setAnchor(slot);
+    }
+    const next = toggleRange(list, anchor, slot), now = new Set(next);
+    setFlash({id: Date.now(), slots: [...new Set([...list, ...next])].filter(s => on.has(s) !== now.has(s)), on: now.has(anchor), from: anchor});
+    setSlots(next);
     setAnchor(null);
   }
 
@@ -55,7 +62,7 @@ export function Week({userId}: {userId: string}) {
   return (
     <div className="grid gap-4">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold">{weekLabel(monday)}</h2>
+        <h2 className="font-display text-2xl font-bold">{weekLabel(monday)}</h2>
         {back}
       </div>
       <p role="status" className="text-sm text-mut">
@@ -66,7 +73,7 @@ export function Week({userId}: {userId: string}) {
           <span />
           {DAYS.map((name, day) => (
             <span key={day} className="flex flex-col items-center text-xs leading-tight">
-              <b>{name[0]}</b><span className="text-mut">{dayDate(monday, day).split(" ")[0]}</span>
+              <b className="font-display text-base">{name[0]}</b><span className="text-mut">{dayDate(monday, day).split(" ")[0]}</span>
             </span>))}
         </div>
         <div className="grid gap-0.5">
@@ -75,9 +82,11 @@ export function Week({userId}: {userId: string}) {
               <span className="text-[11px] leading-[26px] text-mut">{row % 2 ? "" : edgeTime(row)}</span>
               {DAYS.map((name, day) => {
                 const slot = day * SLOTS_PER_DAY + row, isOn = on.has(slot), isAnchor = slot === anchor;
-                return <button key={day} type="button" aria-label={`${name} ${edgeTime(row)}`} aria-pressed={isOn}
+                const lit = flash?.slots.includes(slot) ? flash : null;
+                return <button key={lit ? `${day}-${lit.id}` : day} type="button" aria-label={`${name} ${edgeTime(row)}`} aria-pressed={isOn}
                   onClick={() => tap(slot)}
-                  className={`h-[26px] rounded ${isOn ? "bg-acc" : isAnchor ? "bg-anchor" : "bg-soft"} ${isAnchor ? "ring-2 ring-inset ring-acc" : ""}`} />;
+                  style={lit ? {animation: `${lit.on ? "ignite" : "douse"} .38s ease-out ${Math.abs(slot - lit.from) * 22}ms backwards`} : undefined}
+                  className={`h-[26px] rounded ${isOn ? "bg-acc" : isAnchor ? "bg-anchor" : "bg-soft"} ${isAnchor ? (isOn ? "ring-2 ring-inset ring-ink" : "animate-[ember_1.4s_ease-in-out_infinite]") : ""}`} />;
               })}
             </div>))}
         </div>
@@ -87,8 +96,12 @@ export function Week({userId}: {userId: string}) {
         {summary.length ? summary.map(s => <span key={s}>{s}</span>) : <span className="text-mut">Sin horarios</span>}
       </div>
       <div className="sticky bottom-0 grid gap-2 border-t border-line bg-bg py-3">
-        <button type="button" className={primary} disabled={save === "saving"} onClick={submit}>Guardar disponibilidad</button>
-        {save === "saved" && <p role="status" className="text-mut">Guardado.</p>}
+        <button type="button" className={`${primary} inline-flex items-center justify-center gap-2`} disabled={save === "saving"} onClick={submit}>
+          {save === "saving" && <span aria-hidden="true" className="size-4 rounded-full border-2 border-bg/30 border-t-bg animate-[spin_.7s_linear_infinite]" />}
+          {save === "saved" && <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4 animate-[pop_.3s_ease-out]" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M3 8.5l3.2 3L13 4.5" /></svg>}
+          {save === "saving" ? "Guardando…" : save === "saved" ? "Guardado" : "Guardar disponibilidad"}
+        </button>
+        {save === "saved" && <p role="status" className="sr-only">Guardado.</p>}
         {save === "error" && <p role="alert" className="text-acc">No se pudo guardar. Intenta de nuevo.</p>}
       </div>
     </div>);
