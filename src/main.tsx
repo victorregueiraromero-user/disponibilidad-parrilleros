@@ -5,7 +5,8 @@ import type {Session} from "@supabase/supabase-js";
 import "./styles.css";
 import {editableWeeks, weekLabel} from "./lib/week";
 import {step, type Access} from "./lib/access";
-import {linkFailed, loadAccess, supabase} from "./lib/supabase";
+import {z} from "zod";
+import {loadAccess, signInFailed, supabase} from "./lib/supabase";
 import {Login, Pending, RequestForm} from "./Access";
 import {Requests} from "./Requests";
 import {Week} from "./Week";
@@ -60,12 +61,16 @@ function Content({session}: {session: Session | null | undefined}) {
   const userId = session?.user.id;
   const [access, setAccess] = useAccess(userId);
 
-  if (session === null) return <Login linkFailed={linkFailed} />;
+  if (session === null) return <Login failed={signInFailed} />;
   if (session === undefined || access === undefined) return <p className="text-mut">Cargando…</p>;
   if (access === "error") return <p role="alert" className="text-acc">No se pudo cargar. Recarga la página.</p>;
 
   const s = step(access);
-  if (s === "name") return <RequestForm userId={userId!} onSent={name => setAccess({...access, name})} />;
+  if (s === "name") {
+    // Google manda el nombre de la cuenta: se propone, y la persona lo puede cambiar.
+    const googleName = z.string().catch("").parse(session.user.user_metadata.full_name).slice(0, 60);
+    return <RequestForm userId={userId!} initialName={googleName} onSent={name => setAccess({...access, name})} />;
+  }
   if (s === "pending") return <Pending name={access.name!} />;
   return (
     <Routes>
