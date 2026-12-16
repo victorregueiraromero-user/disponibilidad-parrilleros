@@ -23,7 +23,7 @@ export function Login() {
       });
       google.renderButton(button.current, {
         type: "standard", size: "large", text: "continue_with", shape: "pill", locale: "es",
-        theme: matchMedia("(prefers-color-scheme: dark)").matches ? "filled_black" : "outline",
+        theme: "filled_black",
         width: Math.min(400, button.current.offsetWidth),
       });
     }, () => live && setError("load"));
@@ -32,7 +32,8 @@ export function Login() {
 
   return (
     <div className="grid gap-3">
-      <div ref={button} className="flex min-h-11 justify-center" />
+      {/* El iframe de Google es claro: sin esto el navegador le pone fondo blanco en la página oscura. */}
+      <div ref={button} className="flex min-h-11 justify-center [color-scheme:light]" />
       {error && <p role="alert" className="text-acc">
         {error === "load" ? "No se pudo cargar el botón de Google. Recarga la página." : "No se pudo entrar. Intenta de nuevo."}
       </p>}

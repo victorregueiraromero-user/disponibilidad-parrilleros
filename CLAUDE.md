@@ -9,7 +9,7 @@ App para que cada persona de los cursos de parrilleros registre qué días y hor
 
 ## Stack (el mismo que funcionó en la app del TOEFL)
 
-- Vite + React + TypeScript + Tailwind 4 (`@theme`, colores con `light-dark()` para modo claro y oscuro).
+- Vite + React + TypeScript + Tailwind 4 (`@theme` con la paleta carbón y naranja).
 - vitest para las pruebas y zod para validar los datos que entran y salen de Supabase.
 - Las versiones de las dependencias se verifican con `npm view <paquete> version` antes de escribirlas. No se adivinan.
 
@@ -38,8 +38,8 @@ App para que cada persona de los cursos de parrilleros registre qué días y hor
 ## Calidad mínima de la interfaz
 
 - Pensada primero para celular: la mayoría la va a usar desde el teléfono.
-- Se usa con teclado, con foco visible, etiquetas en cada campo y botones de al menos 44px de alto.
-- Contraste suficiente (WCAG AA) en modo claro y oscuro.
+- Se usa con teclado, con foco visible, etiquetas en cada campo y botones de al menos 44px de alto. Excepción: las casillas de la grilla semanal miden 26px de alto (y más de 24px de ancho a 320px) para que la semana quepa en pantalla.
+- Siempre en modo oscuro (carbón y naranja), sin seguir el modo del sistema. Contraste suficiente (WCAG AA).
 - Textos simples, en el idioma de quien la usa: "Guardar disponibilidad", no "Submit".
 
 - Poco texto en pantalla: se usa desde el celular, así que cada vista muestra lo justo. Etiquetas cortas y sin párrafos de explicación.
@@ -49,5 +49,5 @@ App para que cada persona de los cursos de parrilleros registre qué días y hor
 - Acceso: botón oficial "Continuar con Google" (Google Identity Services, ventana emergente) y `signInWithIdToken` de Supabase, con nonce. Los participantes no son miembros del equipo de Supabase, solo usuarios de la app, y no hace falta SMTP. El cliente OAuth vive en Google Cloud Console (orígenes de JavaScript: la URL de Pages, `http://localhost` y `http://localhost:5173`), su Client ID va en `VITE_GOOGLE_CLIENT_ID` y el secret solo en el panel de Supabase. La pantalla de consentimiento debe estar publicada (no en "Testing") para que entre cualquier cuenta de Google. El botón de Google mide 40px de alto y no se puede cambiar.
 - Solicitudes: la primera vez que alguien entra escribe su nombre y queda pendiente. Quien organiza la acepta o la rechaza desde la app. Al rechazarla se borra y la persona puede volver a pedir. Solo quien fue aceptado guarda disponibilidad.
 - Organizador: se marca desde el panel de Supabase. Ve la grilla de todos y puede filtrar por día.
-- Tiempo: bloques de 30 minutos, de 8:00 a 22:00, de lunes a domingo. Se cargan como rangos desde/hasta por día ("de 16:30 en adelante" = hasta las 22:00), no casilla por casilla.
+- Tiempo: bloques de 30 minutos, de 8:00 a 22:00, de lunes a domingo. Se cargan en una grilla semanal tocando la hora de inicio y luego la final del mismo día: el rango se llena, o se vacía si el inicio ya estaba marcado.
 - Semanas: cada semana empieza vacía. Se puede cargar la semana en curso y la próxima; las anteriores quedan solo para consulta.

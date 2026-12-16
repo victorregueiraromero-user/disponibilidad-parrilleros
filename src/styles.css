@@ -1,18 +1,19 @@
 @import "tailwindcss";
 
-/* Carbón y brasa. Claro y oscuro según el sistema. Medido: ink, mut y acc llegan a 4.5:1 sobre bg y soft; edge a 3:1. */
+/* Carbón y naranja, siempre oscuro. Medido: ink, mut y acc llegan a 4.5:1 sobre bg y soft; edge a 3:1; bg sobre acc 6.6:1. */
 @theme {
   --font-sans: system-ui, sans-serif;
-  --color-bg: light-dark(#faf8f5, #171412);
-  --color-soft: light-dark(#f1ece6, #231e1a);
-  --color-ink: light-dark(#26211d, #ede8e3);
-  --color-mut: light-dark(#625a53, #a89f97);
-  --color-line: light-dark(#e6e0da, #2f2925);  /* separadores, decorativo */
-  --color-edge: light-dark(#8f857c, #7a7067);  /* borde de controles */
-  --color-acc: light-dark(#b23c12, #ff8a5c);   /* brasa */
+  --color-bg: #1c1b1a;
+  --color-soft: #2c2a28;    /* campos y casillas vacías */
+  --color-ink: #f2efe9;
+  --color-mut: #a9a39b;
+  --color-line: #33302d;    /* separadores, decorativo */
+  --color-edge: #7d766e;    /* borde de controles */
+  --color-acc: #ff7a30;     /* naranja */
+  --color-anchor: #5a3420;  /* inicio marcado en la grilla, con anillo naranja */
 }
 
-:root { color-scheme: light dark }
+:root { color-scheme: dark }
 body { @apply bg-bg text-ink font-sans m-0 leading-normal antialiased }
 :focus-visible { outline: 2px solid var(--color-acc); outline-offset: 2px }
 

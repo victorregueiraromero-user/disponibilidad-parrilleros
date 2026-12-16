@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest";
-import {dayDate, edgeTime, editableWeeks, mondayOf, nextRange, rangeToSlots, slotsToRanges, today, weekLabel} from "./week";
+import {dayDate, edgeTime, editableWeeks, mondayOf, rangeToSlots, slotsToRanges, today, toggleRange, weekLabel} from "./week";
 
 describe("bloques", () => {
   it("de 16:30 en adelante el martes son los bloques 17 a 27 del día 1", () => {
@@ -59,9 +59,19 @@ describe("edición", () => {
     expect(dayDate("2026-12-28", 4)).toBe("1 ene");
   });
 
-  it("un horario nuevo empieza donde termina el último del día", () => {
-    expect(nextRange([], 3)).toEqual({day: 3, from: 0, to: 28});
-    expect(nextRange([{day: 3, from: 2, to: 10}, {day: 4, from: 0, to: 20}], 3)).toEqual({day: 3, from: 10, to: 28});
-    expect(nextRange([{day: 3, from: 17, to: 28}], 3)).toBeNull();
+  it("dos toques llenan el rango si el inicio estaba vacío", () => {
+    expect(toggleRange([1], 3, 5)).toEqual([1, 3, 4, 5]);
+    expect(toggleRange([], 5, 3)).toEqual([3, 4, 5]);
+    expect(toggleRange([4], 3, 5)).toEqual([3, 4, 5]);
+  });
+
+  it("dos toques vacían el rango si el inicio estaba lleno", () => {
+    expect(toggleRange([2, 3, 4, 5, 6], 3, 5)).toEqual([2, 6]);
+    expect(toggleRange([3, 9], 3, 5)).toEqual([9]);
+  });
+
+  it("tocar dos veces la misma casilla la cambia sola", () => {
+    expect(toggleRange([], 7, 7)).toEqual([7]);
+    expect(toggleRange([7, 8], 7, 7)).toEqual([8]);
   });
 });
