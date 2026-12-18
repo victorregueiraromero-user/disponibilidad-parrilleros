@@ -32,7 +32,7 @@ App para que cada persona de los cursos de parrilleros registre qué días y hor
 
 - Una rama y un PR por cambio. Nunca se trabaja directo en `main`.
 - Commit solo cuando el usuario lo pide.
-- El merge lo hace el usuario: `! gh pr merge N --rebase --delete-branch`.
+- El usuario aprueba cada PR en el chat ("acepto el #N") y entonces Claude hace el merge (`gh pr merge N --rebase`; la rama se borra sola). Sin esa aprobación explícita no se hace merge.
 - Antes de dar algo por terminado: typecheck limpio, pruebas pasando y la app probada en el navegador (Chrome headless o la extensión), incluyendo un ancho de 320px.
 
 ## Calidad mínima de la interfaz

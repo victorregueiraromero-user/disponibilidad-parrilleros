@@ -1,40 +1,17 @@
 import {StrictMode, useEffect, useState} from "react";
 import {createRoot} from "react-dom/client";
-import {HashRouter, Link, Routes, Route} from "react-router";
+import {HashRouter, Routes, Route} from "react-router";
 import type {Session} from "@supabase/supabase-js";
 import "./styles.css";
-import {editableWeeks, weekLabel} from "./lib/week";
 import {step, type Access} from "./lib/access";
 import {z} from "zod";
 import {loadAccess, supabase} from "./lib/supabase";
 import {Login, Pending, RequestForm} from "./Access";
+import {Home} from "./Home";
 import {Requests} from "./Requests";
 import {Team} from "./Team";
 import {Week} from "./Week";
-import {quiet, secondary} from "./ui";
-
-// Los miembros abren cada semana para cargarla; quien organiza sin ser miembro solo las ve.
-function Home({access}: {access: Access}) {
-  const [current, next] = editableWeeks();
-  const row = (label: string, monday: string) => {
-    const content = <span className="flex flex-1 justify-between gap-3"><span>{label}</span><span className="text-mut">{weekLabel(monday)}</span></span>;
-    return (
-      <li key={monday}>
-        {access.member
-          ? <Link to={`/semana/${monday}`} className="group -mx-3 flex min-h-11 items-center justify-between gap-3 rounded-lg px-3 py-3 transition hover:bg-soft active:bg-soft">{content}<span aria-hidden="true" className="text-acc transition group-hover:translate-x-0.5">›</span></Link>
-          : <div className="flex justify-between gap-3 py-3">{content}</div>}
-      </li>);
-  };
-  return (
-    <div className="grid gap-6">
-      <ul className="divide-y divide-line border-y border-line">
-        {row("Esta semana", current)}
-        {row("Próxima", next)}
-      </ul>
-      {access.organizer && <Link to={`/equipo/${current}`} className={`${secondary} inline-flex items-center justify-center`}>Ver disponibilidad</Link>}
-      {access.organizer && <Link to="/solicitudes" className={`${secondary} inline-flex items-center justify-center`}>Solicitudes</Link>}
-    </div>);
-}
+import {quiet} from "./ui";
 
 // undefined mientras se lee la sesión guardada.
 function useSession() {
@@ -75,7 +52,7 @@ function Content({session}: {session: Session | null | undefined}) {
   if (s === "pending") return <Pending name={access.name!} />;
   return (
     <Routes>
-      <Route path="/" element={<Home access={access} />} />
+      <Route path="/" element={<Home access={access} userId={userId!} />} />
       {access.member && <Route path="/semana/:monday" element={<Week userId={userId!} />} />}
       {access.organizer && <Route path="/solicitudes" element={<Requests />} />}
       {access.organizer && <Route path="/equipo/:monday" element={<Team />} />}
@@ -87,7 +64,14 @@ function App() {
   return (
     <div className="max-w-xl mx-auto px-4 pb-16">
       <header className="flex items-center justify-between gap-3 py-4">
-        <h1 className="font-display text-3xl font-extrabold">Disponibilidad</h1>
+        <h1 className="flex items-center gap-2 font-display text-2xl font-extrabold">
+          {/* La marca: cuatro casillas, tres encendidas. */}
+          <span aria-hidden="true" className="grid grid-cols-2 gap-0.5">
+            <span className="size-2.5 rounded-sm bg-acc" /><span className="size-2.5 rounded-sm bg-acc" />
+            <span className="size-2.5 rounded-sm bg-soft" /><span className="size-2.5 rounded-sm bg-acc" />
+          </span>
+          Disponibilidad
+        </h1>
         {session && <button type="button" className={`${quiet} -mr-3`} onClick={() => supabase.auth.signOut()}>Salir</button>}
       </header>
       <main><Content session={session} /></main>
