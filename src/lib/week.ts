@@ -79,3 +79,21 @@ export function toggleRange(slots: number[], a: number, b: number): number[] {
   for (let s = Math.min(a, b); s <= Math.max(a, b); s++) fill ? set.add(s) : set.delete(s);
   return [...set].sort((x, y) => x - y);
 }
+
+// "Jueves 17 de diciembre", en la zona horaria de los cursos.
+export function todayLabel(now = new Date()): string {
+  const s = new Intl.DateTimeFormat("es-MX", {weekday: "long", day: "numeric", month: "long", timeZone: TIME_ZONE}).format(now).replace(",", "");
+  return s[0].toUpperCase() + s.slice(1);
+}
+
+// Día de la semana de hoy: 0 = lunes.
+export function todayIndex(now = new Date()): number {
+  return (new Date(`${today(now)}T00:00:00Z`).getUTCDay() + 6) % 7;
+}
+
+// Qué días tienen horario y cuánto suman: "3 días, 12 horas" o "1 día, 1.5 horas".
+export function weekSummary(slots: number[]): {days: boolean[]; text: string | null} {
+  const days = DAYS.map((_, d) => slots.some(s => Math.floor(s / SLOTS_PER_DAY) === d));
+  const n = days.filter(Boolean).length, hours = slots.length / 2;
+  return {days, text: n ? `${n} ${n === 1 ? "día" : "días"}, ${hours.toLocaleString("es-MX")} ${hours === 1 ? "hora" : "horas"}` : null};
+}

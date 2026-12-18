@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest";
-import {dayDate, edgeTime, editableWeeks, mondayOf, rangeToSlots, slotsToRanges, today, toggleRange, weekLabel} from "./week";
+import {dayDate, edgeTime, editableWeeks, mondayOf, rangeToSlots, slotsToRanges, today, todayIndex, todayLabel, toggleRange, weekLabel, weekSummary} from "./week";
 
 describe("bloques", () => {
   it("de 16:30 en adelante el martes son los bloques 17 a 27 del día 1", () => {
@@ -73,5 +73,17 @@ describe("edición", () => {
   it("tocar dos veces la misma casilla la cambia sola", () => {
     expect(toggleRange([], 7, 7)).toEqual([7]);
     expect(toggleRange([7, 8], 7, 7)).toEqual([8]);
+  });
+
+  it("saluda con la fecha de hoy en Ciudad de México", () => {
+    const now = new Date("2026-12-17T05:30:00Z"); // 23:30 del miércoles en CDMX
+    expect(todayLabel(now)).toBe("Miércoles 16 de diciembre");
+    expect(todayIndex(now)).toBe(2);
+  });
+
+  it("resume los días y las horas de una semana", () => {
+    expect(weekSummary([])).toEqual({days: [false, false, false, false, false, false, false], text: null});
+    expect(weekSummary([0, 1, 30])).toEqual({days: [true, true, false, false, false, false, false], text: "2 días, 1.5 horas"});
+    expect(weekSummary([0, 1]).text).toBe("1 día, 1 hora");
   });
 });
