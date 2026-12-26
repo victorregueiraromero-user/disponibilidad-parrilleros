@@ -1,9 +1,8 @@
 // Quien organiza acepta o rechaza las solicitudes pendientes.
 import {useEffect, useState} from "react";
-import {Link} from "react-router";
 import type {Request} from "./lib/access";
 import {acceptRequest, loadRequests, rejectRequest} from "./lib/supabase";
-import {primary, quiet, secondary} from "./ui";
+import {primary, secondary} from "./ui";
 
 export function Requests() {
   const [requests, setRequests] = useState<Request[] | "error">();
@@ -34,10 +33,7 @@ export function Requests() {
 
   return (
     <div className="grid gap-4">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="font-display text-2xl font-bold">Solicitudes</h2>
-        <Link to="/" className={`${quiet} -mr-3`}>‹ Volver</Link>
-      </div>
+      <h2 className="font-display text-2xl font-bold">Solicitudes</h2>
       {requests === undefined && <p className="text-mut">Cargando…</p>}
       {requests === "error" && <p role="alert" className="text-acc">No se pudo cargar. Recarga la página.</p>}
       {Array.isArray(requests) && (requests.length === 0

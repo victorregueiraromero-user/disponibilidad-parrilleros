@@ -1,9 +1,9 @@
 // Cargar la disponibilidad de una semana en una grilla: se toca la hora de inicio y luego la final.
 import {useEffect, useState} from "react";
-import {Link, useParams} from "react-router";
+import {useParams} from "react-router";
 import {DAYS, SLOTS_PER_DAY, dayDate, edgeTime, editableWeeks, slotsToRanges, toggleRange, weekLabel} from "./lib/week";
 import {loadWeek, saveWeek} from "./lib/supabase";
-import {primary, quiet} from "./ui";
+import {primary} from "./ui";
 
 const cols = "grid grid-cols-[2.75rem_repeat(7,minmax(0,1fr))] gap-0.5";
 const rows = Array.from({length: SLOTS_PER_DAY}, (_, i) => i);
@@ -24,8 +24,7 @@ export function Week({userId}: {userId: string}) {
     return () => { live = false };
   }, [userId, monday, editable]);
 
-  const back = <Link to="/" className={`${quiet} -mr-3`}>‹ Volver</Link>;
-  if (!editable) return <div className="grid gap-4 justify-items-start"><p>Esa semana no se puede cargar.</p>{back}</div>;
+  if (!editable) return <p>Esa semana no se puede cargar.</p>;
   if (slots === undefined) return <p className="text-mut">Cargando…</p>;
   if (slots === "error") return <p role="alert" className="text-acc">No se pudo cargar. Recarga la página.</p>;
 
@@ -61,10 +60,7 @@ export function Week({userId}: {userId: string}) {
 
   return (
     <div className="grid gap-4">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="font-display text-2xl font-bold">{weekLabel(monday)}</h2>
-        {back}
-      </div>
+      <h2 className="font-display text-2xl font-bold">{weekLabel(monday)}</h2>
       <p role="status" className="text-sm text-mut">
         {anchor === null ? "Toca la hora de inicio y luego la final." : "Ahora toca la hora final del mismo día."}
       </p>
