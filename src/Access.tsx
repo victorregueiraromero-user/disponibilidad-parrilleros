@@ -10,7 +10,7 @@ function Embers() {
   return (
     <div aria-hidden="true" className="grid grid-cols-7 gap-1.5">
       {lit.flatMap((cells, r) => cells.map((on, c) => on
-        ? <span key={`${r}-${c}`} className="h-7 rounded-md bg-acc" style={{animation: `ignite .4s ease-out ${(r + c) * 70}ms backwards`}} />
+        ? <span key={`${r}-${c}`} className="h-7 rounded-md bg-go" style={{animation: `ignite .4s ease-out ${(r + c) * 70}ms backwards`}} />
         : <span key={`${r}-${c}`} className="h-7 rounded-md bg-soft" />))}
     </div>);
 }
