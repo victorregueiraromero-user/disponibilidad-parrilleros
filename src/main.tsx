@@ -7,13 +7,10 @@ import {step, type Access} from "./lib/access";
 import {z} from "zod";
 import {loadAccess, supabase} from "./lib/supabase";
 import {Login, Pending, RequestForm} from "./Access";
-import {Home, TeamLinks} from "./Home";
-import {People} from "./People";
-import {Requests} from "./Requests";
+import {Admin} from "./Admin";
+import {Home} from "./Home";
 import {TabBar} from "./Tabs";
 import {Team} from "./Team";
-import {Week} from "./Week";
-import {editableWeeks} from "./lib/week";
 import {quiet} from "./ui";
 
 // undefined mientras se lee la sesión guardada.
@@ -56,11 +53,9 @@ function Content({session}: {session: Session | null | undefined}) {
   return (<>
     <Routes>
       <Route path="/" element={<Home access={access} userId={userId!} />} />
-      {access.member && <Route path="/semana/:monday" element={<Week userId={userId!} />} />}
-      {access.organizer && <Route path="/solicitudes" element={<Requests />} />}
-      {access.organizer && <Route path="/equipo" element={<TeamLinks current={editableWeeks()[0]} owner={access.owner} />} />}
+      {access.organizer && <Route path="/equipo" element={<Team />} />}
       {access.organizer && <Route path="/equipo/:monday" element={<Team />} />}
-      {access.owner && <Route path="/personas" element={<People userId={userId!} />} />}
+      {access.organizer && <Route path="/admin" element={<Admin access={access} userId={userId!} />} />}
     </Routes>
     <TabBar access={access} />
   </>);
@@ -70,7 +65,7 @@ function App() {
   const session = useSession();
   const {pathname} = useLocation();
   return (
-    <div className="max-w-xl mx-auto px-4 pb-28">
+    <div className="max-w-xl mx-auto px-4 pb-8">
       <header className="flex items-center justify-between gap-3 py-4">
         <h1 className="flex items-center gap-2 font-display text-2xl font-extrabold">
           {/* La marca: cuatro casillas, tres encendidas. */}

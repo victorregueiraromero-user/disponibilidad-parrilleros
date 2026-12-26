@@ -69,6 +69,16 @@ export async function loadWeek(userId: string, monday: string): Promise<number[]
   return weekRow.nullable().parse(data)?.slots ?? [];
 }
 
+const historyRow = z.object({week_start: z.string(), slots: weekRow.shape.slots});
+
+// Semanas anteriores a `monday` de quien entró, la más reciente primero (para copiar y para el horario habitual).
+export async function loadHistory(userId: string, monday: string): Promise<{week: string; slots: number[]}[]> {
+  const {data, error} = await supabase.from("availability").select("week_start, slots").eq("user_id", userId)
+    .lt("week_start", monday).order("week_start", {ascending: false}).limit(12);
+  if (error) throw error;
+  return historyRow.array().parse(data).map(r => ({week: r.week_start, slots: r.slots}));
+}
+
 // La base solo acepta la semana en curso y la próxima, y solo de miembros aceptados (RLS).
 export async function saveWeek(userId: string, monday: string, slots: number[]) {
   const {error} = await supabase.from("availability").upsert({user_id: userId, week_start: monday, slots});
