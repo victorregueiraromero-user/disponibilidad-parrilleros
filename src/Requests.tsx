@@ -35,7 +35,7 @@ export function Requests() {
     <div className="grid gap-4">
       <h2 className="font-display text-2xl font-bold">Solicitudes</h2>
       {requests === undefined && <p className="text-mut">Cargando…</p>}
-      {requests === "error" && <p role="alert" className="text-acc">No se pudo cargar. Recarga la página.</p>}
+      {requests === "error" && <p role="alert" className="text-flame">No se pudo cargar. Recarga la página.</p>}
       {Array.isArray(requests) && (requests.length === 0
         ? <p className="text-mut">No hay solicitudes.</p>
         : <ul className="divide-y divide-line border-y border-line">
@@ -48,6 +48,6 @@ export function Requests() {
                 </div>
               </li>))}
           </ul>)}
-      {failed && <p role="alert" className="text-acc">No se pudo guardar. Intenta de nuevo.</p>}
+      {failed && <p role="alert" className="text-flame">No se pudo guardar. Intenta de nuevo.</p>}
     </div>);
 }

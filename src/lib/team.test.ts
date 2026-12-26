@@ -19,10 +19,9 @@ describe("disponibilidad de todos", () => {
     expect(busiestSlot(people, 0)).toBe(0);
   });
 
-  it("usa número claro debajo de la mitad y oscuro desde la mitad", () => {
+  it("va del gris al rojo SMP con número claro", () => {
     expect(heat(0, 6)).toEqual({bg: "#2c2a28", fg: "#f2efe9"});
-    expect(heat(2, 6).fg).toBe("#f2efe9");
-    expect(heat(3, 6).fg).toBe("#1c1b1a");
-    expect(heat(6, 6).bg).toBe("rgb(255,122,48)");
+    expect(heat(3, 6).fg).toBe("#f2efe9");
+    expect(heat(6, 6).bg).toBe("rgb(210,0,27)");
   });
 });

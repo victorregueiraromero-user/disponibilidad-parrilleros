@@ -32,7 +32,7 @@ export function People({userId}: {userId: string}) {
       <h2 className="font-display text-2xl font-bold">Personas</h2>
       <p className="text-mut">Los admins aceptan solicitudes y ven la disponibilidad de todos.</p>
       {list === undefined && <p className="text-mut">Cargando…</p>}
-      {list === "error" && <p role="alert" className="text-acc">No se pudo cargar. Recarga la página.</p>}
+      {list === "error" && <p role="alert" className="text-flame">No se pudo cargar. Recarga la página.</p>}
       {Array.isArray(list) && (list.length === 0
         ? <p className="text-mut">Todavía no hay miembros. Acepta solicitudes primero.</p>
         : <ul className="divide-y divide-line border-y border-line">
@@ -40,7 +40,7 @@ export function People({userId}: {userId: string}) {
               <li key={p.id} className="flex min-h-16 items-center gap-3 py-2">
                 <span className="grid flex-1">
                   <span className="break-words">{p.name}</span>
-                  <span className={`text-sm ${p.admin ? "text-acc" : "text-mut"}`}>{p.owner ? "Admin, tú" : p.admin ? "Admin" : "Miembro"}</span>
+                  <span className={`text-sm ${p.admin ? "text-flame" : "text-mut"}`}>{p.owner ? "Admin, tú" : p.admin ? "Admin" : "Miembro"}</span>
                 </span>
                 {!p.owner && (
                   <button type="button" className={secondary} disabled={busy !== null} aria-label={`${p.admin ? "Quitar admin a" : "Hacer admin a"} ${p.name}`} onClick={() => toggle(p)}>
@@ -48,6 +48,6 @@ export function People({userId}: {userId: string}) {
                   </button>)}
               </li>))}
           </ul>)}
-      {failed && <p role="alert" className="text-acc">No se pudo guardar. Intenta de nuevo.</p>}
+      {failed && <p role="alert" className="text-flame">No se pudo guardar. Intenta de nuevo.</p>}
     </div>);
 }
