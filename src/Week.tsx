@@ -27,7 +27,7 @@ export function WeekEditor({userId, monday, aboveTabs}: {userId: string; monday:
   }, [userId, monday]);
 
   if (slots === undefined) return <p className="text-mut">Cargando…</p>;
-  if (slots === "error") return <p role="alert" className="text-acc">No se pudo cargar. Recarga la página.</p>;
+  if (slots === "error") return <p role="alert" className="text-flame">No se pudo cargar. Recarga la página.</p>;
 
   const list = slots;
   const on = new Set(list);
@@ -125,7 +125,7 @@ export function WeekEditor({userId, monday, aboveTabs}: {userId: string; monday:
           {save === "saving" ? "Guardando…" : save === "saved" ? "Guardado" : "Guardar disponibilidad"}
         </button>
         {save === "saved" && <p role="status" className="sr-only">Guardado.</p>}
-        {save === "error" && <p role="alert" className="text-acc">No se pudo guardar. Intenta de nuevo.</p>}
+        {save === "error" && <p role="alert" className="text-flame">No se pudo guardar. Intenta de nuevo.</p>}
       </div>
     </div>);
 }

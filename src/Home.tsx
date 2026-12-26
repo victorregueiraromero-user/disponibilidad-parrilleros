@@ -19,7 +19,7 @@ export function Home({access, userId}: {access: Access; userId: string}) {
         <div className="grid grid-cols-2 gap-1 rounded-xl bg-soft p-1">
           {weeks.map(w => (
             <button key={w.monday} type="button" aria-pressed={w.monday === monday} onClick={() => setMonday(w.monday)}
-              className={`min-h-11 rounded-lg font-medium transition duration-150 active:scale-[.97] ${w.monday === monday ? "bg-acc font-semibold text-bg" : "text-mut hover:text-ink"}`}>
+              className={`min-h-11 rounded-lg font-medium transition duration-150 active:scale-[.97] ${w.monday === monday ? "bg-acc font-semibold text-white" : "text-mut hover:text-ink"}`}>
               {w.label}
             </button>))}
         </div>

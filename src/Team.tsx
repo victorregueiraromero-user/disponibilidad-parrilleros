@@ -37,7 +37,7 @@ export function Team() {
   const header = <h2 className="font-display text-2xl font-bold">{weekLabel(monday)}</h2>;
 
   if (people === undefined) return <div className="grid gap-4">{header}<p className="text-mut">Cargando…</p></div>;
-  if (people === "error") return <div className="grid gap-4">{header}<p role="alert" className="text-acc">No se pudo cargar. Recarga la página.</p></div>;
+  if (people === "error") return <div className="grid gap-4">{header}<p role="alert" className="text-flame">No se pudo cargar. Recarga la página.</p></div>;
   if (!people.length) return <div className="grid gap-4">{header}<p className="text-mut">Todavía no hay miembros.</p>{nav}</div>;
 
   const list = people;
@@ -53,7 +53,7 @@ export function Team() {
         {DAYS.map((name, d) => (
           <button key={d} type="button" aria-pressed={d === day} aria-label={`${name} ${dayDate(monday, d)}`}
             onClick={() => { setDay(d); setSlot(null); }}
-            className={`flex min-h-13 flex-col items-center justify-center rounded-lg leading-tight transition duration-150 active:scale-[.95] ${d === day ? "bg-acc text-bg" : "bg-soft hover:bg-raise"}`}>
+            className={`flex min-h-13 flex-col items-center justify-center rounded-lg leading-tight transition duration-150 active:scale-[.95] ${d === day ? "bg-acc text-white" : "bg-soft hover:bg-raise"}`}>
             <b className="font-display text-base">{name[0]}</b><span className="text-xs">{dayDate(monday, d).split(" ")[0]}</span>
           </button>))}
       </div>

@@ -1,7 +1,7 @@
 @import "tailwindcss";
 @import "@fontsource-variable/big-shoulders-display";
 
-/* Carbón y naranja, siempre oscuro. Medido: ink, mut y acc llegan a 4.5:1 sobre bg y soft; edge a 3:1; bg sobre acc 6.6:1. */
+/* Carbón y rojo SMP (el de soyparrillero.mx), siempre oscuro. Medido: ink, mut y flame llegan a 4.5:1 sobre bg y soft; edge y acc a 3:1 sobre bg; blanco sobre acc 5.6:1. */
 @theme {
   --font-sans: system-ui, sans-serif;
   --font-display: "Big Shoulders Display Variable", system-ui, sans-serif;  /* letra de rótulo, solo títulos */
@@ -12,20 +12,21 @@
   --color-mut: #a9a39b;
   --color-line: #33302d;    /* separadores, decorativo */
   --color-edge: #7d766e;    /* borde de campos */
-  --color-acc: #ff7a30;     /* naranja */
-  --color-acc-hi: #ff9152;  /* naranja al pasar el puntero (bg sobre él: 7.7:1) */
-  --color-acc-lo: #e8651c;  /* naranja al presionar (bg sobre él: 5.2:1) */
-  --color-anchor: #5a3420;  /* inicio marcado en la grilla */
+  --color-acc: #d2001b;     /* rojo SMP: rellenos (botón principal, casillas marcadas), con texto blanco */
+  --color-acc-hi: #e0001d;  /* al pasar el puntero (blanco sobre él: 5:1) */
+  --color-acc-lo: #b80018;  /* al presionar (blanco sobre él: 6.9:1) */
+  --color-flame: #ff5a68;   /* rojo claro para texto, foco y pestaña activa sobre el fondo oscuro */
+  --color-anchor: #5c1a1f;  /* inicio marcado en la grilla */
 }
 
 :root { color-scheme: dark }
 body { @apply bg-bg text-ink font-sans m-0 leading-normal antialiased }
-:focus-visible { outline: 2px solid var(--color-acc); outline-offset: 2px }
+:focus-visible { outline: 2px solid var(--color-flame); outline-offset: 2px }
 
-/* La brasa: una casilla se enciende (pasa por un naranja claro) o se apaga. */
+/* La brasa: una casilla se enciende (pasa por un rojo claro) o se apaga. */
 @keyframes ignite {
   from { background-color: var(--color-soft); transform: scale(.85) }
-  45% { background-color: #ffc196; transform: scale(1.06) }
+  45% { background-color: #ff8a95; transform: scale(1.06) }
   to { background-color: var(--color-acc); transform: scale(1) }
 }
 @keyframes douse {
@@ -34,8 +35,8 @@ body { @apply bg-bg text-ink font-sans m-0 leading-normal antialiased }
 }
 /* El inicio marcado late mientras espera la hora final. */
 @keyframes ember {
-  0%, 100% { box-shadow: inset 0 0 0 2px var(--color-acc), 0 0 0 0 rgb(255 122 48 / 0) }
-  50% { box-shadow: inset 0 0 0 2px var(--color-acc), 0 0 12px 2px rgb(255 122 48 / .5) }
+  0%, 100% { box-shadow: inset 0 0 0 2px var(--color-flame), 0 0 0 0 rgb(210 0 27 / 0) }
+  50% { box-shadow: inset 0 0 0 2px var(--color-flame), 0 0 12px 2px rgb(210 0 27 / .6) }
 }
 @keyframes rise { from { opacity: 0; transform: translateY(4px) } }
 @keyframes pop { from { transform: scale(.4); opacity: 0 } 60% { transform: scale(1.15) } }
