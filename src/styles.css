@@ -1,7 +1,8 @@
 @import "tailwindcss";
 @import "@fontsource-variable/big-shoulders-display";
 
-/* Carbón y rojo SMP (el de soyparrillero.mx), siempre oscuro. Medido: ink, mut y flame llegan a 4.5:1 sobre bg y soft; edge y acc a 3:1 sobre bg; blanco sobre acc 5.6:1. */
+/* Carbón, verde para la disponibilidad y rojo SMP solo para la marca y los avisos; siempre oscuro.
+   Medido: ink, mut, go y flame llegan a 4.5:1 sobre bg y soft; edge y acc a 3:1 sobre bg; bg sobre go 5.4:1; blanco sobre acc 5.6:1. */
 @theme {
   --font-sans: system-ui, sans-serif;
   --font-display: "Big Shoulders Display Variable", system-ui, sans-serif;  /* letra de rótulo, solo títulos */
@@ -12,31 +13,32 @@
   --color-mut: #a9a39b;
   --color-line: #33302d;    /* separadores, decorativo */
   --color-edge: #7d766e;    /* borde de campos */
-  --color-acc: #d2001b;     /* rojo SMP: rellenos (botón principal, casillas marcadas), con texto blanco */
-  --color-acc-hi: #e0001d;  /* al pasar el puntero (blanco sobre él: 5:1) */
-  --color-acc-lo: #b80018;  /* al presionar (blanco sobre él: 6.9:1) */
-  --color-flame: #ff5a68;   /* rojo claro para texto, foco y pestaña activa sobre el fondo oscuro */
-  --color-anchor: #5c1a1f;  /* inicio marcado en la grilla */
+  --color-go: #3aa457;      /* verde chimichurri: disponibilidad (casillas, conteos) y botón principal, con texto bg */
+  --color-go-hi: #4fb86b;   /* al pasar el puntero (bg sobre él: 6.9:1) */
+  --color-go-lo: #349c50;   /* al presionar (bg sobre él: 4.9:1) */
+  --color-anchor: #1e3a26;  /* inicio marcado en la grilla */
+  --color-acc: #d2001b;     /* rojo SMP: logo y contador de pendientes, con texto blanco */
+  --color-flame: #ff5a68;   /* rojo claro: mensajes de error sobre el fondo oscuro */
 }
 
 :root { color-scheme: dark }
 body { @apply bg-bg text-ink font-sans m-0 leading-normal antialiased }
-:focus-visible { outline: 2px solid var(--color-flame); outline-offset: 2px }
+:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px }
 
-/* La brasa: una casilla se enciende (pasa por un rojo claro) o se apaga. */
+/* Una casilla se enciende (pasa por un verde claro) o se apaga. */
 @keyframes ignite {
   from { background-color: var(--color-soft); transform: scale(.85) }
-  45% { background-color: #ff8a95; transform: scale(1.06) }
-  to { background-color: var(--color-acc); transform: scale(1) }
+  45% { background-color: #a6e3b4; transform: scale(1.06) }
+  to { background-color: var(--color-go); transform: scale(1) }
 }
 @keyframes douse {
-  from { background-color: var(--color-acc) }
+  from { background-color: var(--color-go) }
   to { background-color: var(--color-soft) }
 }
 /* El inicio marcado late mientras espera la hora final. */
 @keyframes ember {
-  0%, 100% { box-shadow: inset 0 0 0 2px var(--color-flame), 0 0 0 0 rgb(210 0 27 / 0) }
-  50% { box-shadow: inset 0 0 0 2px var(--color-flame), 0 0 12px 2px rgb(210 0 27 / .6) }
+  0%, 100% { box-shadow: inset 0 0 0 2px var(--color-go), 0 0 0 0 rgb(58 164 87 / 0) }
+  50% { box-shadow: inset 0 0 0 2px var(--color-go), 0 0 12px 2px rgb(58 164 87 / .55) }
 }
 @keyframes rise { from { opacity: 0; transform: translateY(4px) } }
 @keyframes pop { from { transform: scale(.4); opacity: 0 } 60% { transform: scale(1.15) } }

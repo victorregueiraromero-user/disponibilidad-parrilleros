@@ -109,7 +109,7 @@ export function WeekEditor({userId, monday, aboveTabs}: {userId: string; monday:
                 return <button key={lit ? `${day}-${lit.id}` : day} type="button" aria-label={`${name} ${edgeTime(row)}`} aria-pressed={isOn}
                   onClick={() => tap(slot)}
                   style={lit ? {animation: `${lit.on ? "ignite" : "douse"} .38s ease-out ${Math.abs(slot - lit.from) * 22}ms backwards`} : undefined}
-                  className={`h-[26px] rounded ${isOn ? "bg-acc" : isAnchor ? "bg-anchor" : "bg-soft"} ${isAnchor ? (isOn ? "ring-2 ring-inset ring-ink" : "animate-[ember_1.4s_ease-in-out_infinite]") : ""}`} />;
+                  className={`h-[26px] rounded ${isOn ? "bg-go" : isAnchor ? "bg-anchor" : "bg-soft"} ${isAnchor ? (isOn ? "ring-2 ring-inset ring-ink" : "animate-[ember_1.4s_ease-in-out_infinite]") : ""}`} />;
               })}
             </div>))}
         </div>

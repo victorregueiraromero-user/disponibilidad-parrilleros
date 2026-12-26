@@ -28,9 +28,10 @@ describe("disponibilidad de todos", () => {
     expect(bandWho(people, 0, BANDS[1]).map(x => x.person.name)).toEqual(["Beto"]);
   });
 
-  it("va del gris al rojo SMP con número claro", () => {
+  it("va del gris al verde, con número claro debajo de la mitad y oscuro desde la mitad", () => {
     expect(heat(0, 6)).toEqual({bg: "#2c2a28", fg: "#f2efe9"});
-    expect(heat(3, 6).fg).toBe("#f2efe9");
-    expect(heat(6, 6).bg).toBe("rgb(210,0,27)");
+    expect(heat(2, 6).fg).toBe("#f2efe9");
+    expect(heat(3, 6).fg).toBe("#1c1b1a");
+    expect(heat(6, 6).bg).toBe("rgb(58,164,87)");
   });
 });

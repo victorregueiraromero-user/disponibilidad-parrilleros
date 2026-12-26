@@ -33,10 +33,11 @@ export function bandHours(slots: number[], day: number, band: Band): string[] {
 export const bandWho = (people: Person[], day: number, band: Band) =>
   people.map(p => ({person: p, hours: bandHours(p.slots, day, band)})).filter(x => x.hours.length);
 
-// Del gris de las casillas al rojo SMP; el número claro llega a 4.5:1 en toda la escala.
+// Del gris de las casillas al verde. Menos de la mitad: tenue con número claro; la mitad o más: intenso con número oscuro.
+// Así el número siempre llega a 4.5:1.
 export function heat(n: number, total: number): {bg: string; fg: string} {
   if (n === 0 || total === 0) return {bg: "#2c2a28", fg: "#f2efe9"};
-  const f = n / total, t = f < 0.5 ? 0.2 + 0.6 * f : 0.8 + 0.4 * (f - 0.5);
-  const mix = [[44, 210], [42, 0], [40, 27]].map(([a, b]) => Math.round(a + (b - a) * t));
-  return {bg: `rgb(${mix.join(",")})`, fg: "#f2efe9"};
+  const f = n / total, low = f < 0.5, t = low ? 0.2 + 0.8 * f : 0.9 + 0.2 * (f - 0.5);
+  const mix = [[44, 58], [42, 164], [40, 87]].map(([a, b]) => Math.round(a + (b - a) * t));
+  return {bg: `rgb(${mix.join(",")})`, fg: low ? "#f2efe9" : "#1c1b1a"};
 }
