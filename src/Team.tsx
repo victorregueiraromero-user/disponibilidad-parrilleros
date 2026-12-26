@@ -81,7 +81,7 @@ export function Team() {
       <div className="grid grid-cols-2 gap-1 rounded-xl bg-soft p-1">
         {([["dia", "Día por día"], ["semana", "Toda la semana"]] as const).map(([v, label]) => (
           <button key={v} type="button" aria-pressed={v === view} onClick={() => setView(v)}
-            className={`min-h-11 rounded-lg font-medium transition duration-150 active:scale-[.97] ${v === view ? "bg-acc font-semibold text-white" : "text-mut hover:text-ink"}`}>
+            className={`min-h-11 rounded-lg font-medium transition duration-150 active:scale-[.97] ${v === view ? "bg-ink font-semibold text-bg" : "text-mut hover:text-ink"}`}>
             {label}
           </button>))}
       </div>
@@ -91,7 +91,7 @@ export function Team() {
           {DAYS.map((name, d) => (
             <button key={d} type="button" aria-pressed={d === day} aria-label={`${name} ${dayDate(monday, d)}`}
               onClick={() => { setDay(d); setBand(null); }}
-              className={`flex min-h-13 flex-col items-center justify-center rounded-lg leading-tight transition duration-150 active:scale-[.95] ${d === day ? "bg-acc text-white" : "bg-soft hover:bg-raise"}`}>
+              className={`flex min-h-13 flex-col items-center justify-center rounded-lg leading-tight transition duration-150 active:scale-[.95] ${d === day ? "bg-ink text-bg" : "bg-soft hover:bg-raise"}`}>
               <b className="font-display text-base">{name[0]}</b><span className="text-xs">{dayDate(monday, d).split(" ")[0]}</span>
             </button>))}
         </div>
@@ -105,7 +105,7 @@ export function Team() {
                     <h3 className="font-display text-2xl font-extrabold leading-none">{b.name}</h3>
                     <span className="text-sm text-mut">{span(b)}</span>
                   </div>
-                  <b className={`font-display text-2xl font-extrabold ${n ? "text-flame" : "text-mut"}`}>{n} de {total}</b>
+                  <b className={`font-display text-2xl font-extrabold ${n ? "text-go" : "text-mut"}`}>{n} de {total}</b>
                 </div>
                 <Who people={people} day={day} band={b} />
               </section>);
@@ -129,7 +129,7 @@ export function Team() {
         <section role="status" key={`${day}-${picked}`} className="grid gap-1 rounded-2xl bg-soft p-4 animate-[rise_.2s_ease-out]">
           <div className="flex items-baseline justify-between gap-3">
             <b>{DAYS[day]}, {BANDS[picked].name.toLowerCase()}</b>
-            <b className="font-display text-2xl font-extrabold text-flame">{count(day, BANDS[picked])} de {total}</b>
+            <b className="font-display text-2xl font-extrabold text-go">{count(day, BANDS[picked])} de {total}</b>
           </div>
           <Who people={people} day={day} band={BANDS[picked]} />
         </section>

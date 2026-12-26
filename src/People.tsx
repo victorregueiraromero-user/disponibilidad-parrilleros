@@ -40,7 +40,7 @@ export function People({userId}: {userId: string}) {
               <li key={p.id} className="flex min-h-16 items-center gap-3 py-2">
                 <span className="grid flex-1">
                   <span className="break-words">{p.name}</span>
-                  <span className={`text-sm ${p.admin ? "text-flame" : "text-mut"}`}>{p.owner ? "Admin, tú" : p.admin ? "Admin" : "Miembro"}</span>
+                  <span className={`text-sm ${p.admin ? "font-semibold text-ink" : "text-mut"}`}>{p.owner ? "Admin, tú" : p.admin ? "Admin" : "Miembro"}</span>
                 </span>
                 {!p.owner && (
                   <button type="button" className={secondary} disabled={busy !== null} aria-label={`${p.admin ? "Quitar admin a" : "Hacer admin a"} ${p.name}`} onClick={() => toggle(p)}>

@@ -9,7 +9,7 @@ App para que cada persona de los cursos de parrilleros registre qué días y hor
 
 ## Stack (el mismo que funcionó en la app del TOEFL)
 
-- Vite + React + TypeScript + Tailwind 4 (`@theme` con la paleta carbón y rojo SMP).
+- Vite + React + TypeScript + Tailwind 4 (`@theme` con la paleta carbón, verde y rojo SMP).
 - vitest para las pruebas y zod para validar los datos que entran y salen de Supabase.
 - Las versiones de las dependencias se verifican con `npm view <paquete> version` antes de escribirlas. No se adivinan.
 
@@ -39,12 +39,12 @@ App para que cada persona de los cursos de parrilleros registre qué días y hor
 
 - Pensada primero para celular: la mayoría la va a usar desde el teléfono.
 - Se usa con teclado, con foco visible, etiquetas en cada campo y botones de al menos 44px de alto. Excepción: las casillas de la grilla semanal miden 26px de alto (y más de 24px de ancho a 320px) para que la semana quepa en pantalla.
-- Siempre en modo oscuro (carbón y rojo SMP), sin seguir el modo del sistema. Contraste suficiente (WCAG AA). El rojo es el de soyparrillero.mx (#D2001B, `acc`): para rellenos con texto blanco. Para texto, foco y pestaña activa sobre el fondo oscuro se usa el rojo claro `flame` (#FF5A68), porque el de la marca no llega a 4.5:1.
+- Siempre en modo oscuro, sin seguir el modo del sistema. Contraste suficiente (WCAG AA). Cada color tiene un significado: verde chimichurri (`go`, #3AA457) para la disponibilidad (casillas, conteos) y el botón principal; crema (`ink`) para lo elegido (día, semana, vista) y la pestaña activa; rojo SMP (`acc`, #D2001B, el de soyparrillero.mx) solo para el logo y el contador de pendientes, y su rojo claro (`flame`) para los errores. El rojo se lee como alerta, por eso no marca disponibilidad.
 - Textos simples, en el idioma de quien la usa: "Guardar disponibilidad", no "Submit".
 
 - Títulos con Big Shoulders Display (letra de rótulo, `font-display`); el texto normal con la letra del sistema.
 - Movimiento solo como respuesta a lo que toca la persona (la grilla se enciende como brasa desde la hora de inicio, el guardado confirma, las filas salen). Nada se mueve solo, salvo el inicio marcado que late mientras espera. Con "reducir movimiento" todo queda quieto (`styles.css`).
-- Botones: el principal rojo con texto blanco; los secundarios rellenos en gris cálido; Salir discreto (`quiet` en `src/ui.ts`) y solo en Inicio.
+- Botones: el principal verde con texto oscuro; los secundarios rellenos en gris cálido; Salir discreto (`quiet` en `src/ui.ts`) y solo en Inicio.
 - Navegación: nada se repite entre pestañas. Quien organiza tiene una barra fija abajo (`src/Tabs.tsx`), sin botones de Volver: Inicio (sus horarios), Equipo (la disponibilidad de todos) y Admin (solicitudes y, para el dueño, quién es admin), con contador de pendientes. Quien participa solo tiene Inicio, sin barra.
 - Poco texto en pantalla: se usa desde el celular, así que cada vista muestra lo justo. Etiquetas cortas y sin párrafos de explicación.
 
