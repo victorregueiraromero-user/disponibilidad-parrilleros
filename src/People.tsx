@@ -1,9 +1,8 @@
 // El dueño nombra o quita admins entre los miembros aceptados.
 import {useEffect, useState} from "react";
-import {Link} from "react-router";
 import type {Person} from "./lib/access";
 import {loadPeople, setAdmin} from "./lib/supabase";
-import {quiet, secondary} from "./ui";
+import {secondary} from "./ui";
 
 export function People({userId}: {userId: string}) {
   const [list, setList] = useState<Person[] | "error">();
@@ -30,10 +29,7 @@ export function People({userId}: {userId: string}) {
 
   return (
     <div className="grid gap-4">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="font-display text-2xl font-bold">Personas</h2>
-        <Link to="/" className={`${quiet} -mr-3`}>‹ Volver</Link>
-      </div>
+      <h2 className="font-display text-2xl font-bold">Personas</h2>
       <p className="text-mut">Los admins aceptan solicitudes y ven la disponibilidad de todos.</p>
       {list === undefined && <p className="text-mut">Cargando…</p>}
       {list === "error" && <p role="alert" className="text-acc">No se pudo cargar. Recarga la página.</p>}

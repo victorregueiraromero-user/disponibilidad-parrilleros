@@ -4,7 +4,7 @@ import {Link, useParams} from "react-router";
 import {DAYS, SLOTS_PER_DAY, addDays, dayDate, edgeTime, editableWeeks, mondayOf, slotsToRanges, today, weekLabel} from "./lib/week";
 import {busiestSlot, heat, whoAt, type Person} from "./lib/team";
 import {loadTeam} from "./lib/supabase";
-import {field, quiet, secondary} from "./ui";
+import {field, secondary} from "./ui";
 
 const hours = Array.from({length: SLOTS_PER_DAY}, (_, i) => i);
 const bar = "grid grid-cols-[repeat(28,minmax(0,1fr))] gap-px";
@@ -26,19 +26,14 @@ export function Team() {
     return () => { live = false };
   }, [monday, valid]);
 
-  const back = <Link to="/" className={`${quiet} -mr-3`}>‹ Volver</Link>;
-  if (!valid) return <div className="grid gap-4 justify-items-start"><p>Esa semana no existe.</p>{back}</div>;
+  if (!valid) return <p>Esa semana no existe.</p>;
 
   const nav = (
     <nav className="flex justify-between gap-3">
       <Link to={`/equipo/${addDays(monday, -7)}`} className={`${secondary} inline-flex items-center`}>‹ Anterior</Link>
       {monday < next && <Link to={`/equipo/${addDays(monday, 7)}`} className={`${secondary} inline-flex items-center`}>Siguiente ›</Link>}
     </nav>);
-  const header = (
-    <div className="flex items-center justify-between gap-3">
-      <h2 className="font-display text-2xl font-bold">{weekLabel(monday)}</h2>
-      {back}
-    </div>);
+  const header = <h2 className="font-display text-2xl font-bold">{weekLabel(monday)}</h2>;
 
   if (people === undefined) return <div className="grid gap-4">{header}<p className="text-mut">Cargando…</p></div>;
   if (people === "error") return <div className="grid gap-4">{header}<p role="alert" className="text-acc">No se pudo cargar. Recarga la página.</p></div>;
