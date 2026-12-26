@@ -8,6 +8,7 @@ import {z} from "zod";
 import {loadAccess, supabase} from "./lib/supabase";
 import {Login, Pending, RequestForm} from "./Access";
 import {Home} from "./Home";
+import {People} from "./People";
 import {Requests} from "./Requests";
 import {Team} from "./Team";
 import {Week} from "./Week";
@@ -56,6 +57,7 @@ function Content({session}: {session: Session | null | undefined}) {
       {access.member && <Route path="/semana/:monday" element={<Week userId={userId!} />} />}
       {access.organizer && <Route path="/solicitudes" element={<Requests />} />}
       {access.organizer && <Route path="/equipo/:monday" element={<Team />} />}
+      {access.owner && <Route path="/personas" element={<People userId={userId!} />} />}
     </Routes>);
 }
 

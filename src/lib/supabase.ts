@@ -1,7 +1,7 @@
 import {createClient} from "@supabase/supabase-js";
 import {z} from "zod";
 import {teamRow, teamWeek, type Person} from "./team";
-import {idRow, nameSchema, pendingRequests, profileRow, requestRow, type Access, type Request} from "./access";
+import {idRow, nameSchema, pendingRequests, people, profileRow, requestRow, type Access, type Person as Member, type Request} from "./access";
 
 const env = z.object({
   VITE_SUPABASE_URL: z.url(),
@@ -19,16 +19,18 @@ export function signInWithGoogleToken(token: string, nonce: string) {
 
 // Por RLS cada consulta devuelve, como mucho, la fila de quien entró.
 export async function loadAccess(userId: string): Promise<Access> {
-  const [profile, member, organizer] = await Promise.all([
+  const [profile, member, organizer, owner] = await Promise.all([
     supabase.from("profiles").select("name").eq("id", userId).maybeSingle(),
     supabase.from("members").select("user_id").eq("user_id", userId).maybeSingle(),
     supabase.from("organizers").select("user_id").eq("user_id", userId).maybeSingle(),
+    supabase.from("owners").select("user_id").eq("user_id", userId).maybeSingle(),
   ]);
-  for (const r of [profile, member, organizer]) if (r.error) throw r.error;
+  for (const r of [profile, member, organizer, owner]) if (r.error) throw r.error;
   return {
     name: profileRow.nullable().parse(profile.data)?.name ?? null,
     member: idRow.nullable().parse(member.data) !== null,
     organizer: idRow.nullable().parse(organizer.data) !== null,
+    owner: idRow.nullable().parse(owner.data) !== null,
   };
 }
 
@@ -82,4 +84,23 @@ export async function loadTeam(monday: string): Promise<Person[]> {
   ]);
   for (const r of [profiles, members, rows]) if (r.error) throw r.error;
   return teamWeek(requestRow.array().parse(profiles.data), idRow.array().parse(members.data).map(m => m.user_id), teamRow.array().parse(rows.data));
+}
+
+// Solo el dueño ve a todos los admins, y solo él nombra o quita (RLS).
+export async function loadPeople(ownerId: string): Promise<Member[]> {
+  const [profiles, members, admins] = await Promise.all([
+    supabase.from("profiles").select("id, name"),
+    supabase.from("members").select("user_id"),
+    supabase.from("organizers").select("user_id"),
+  ]);
+  for (const r of [profiles, members, admins]) if (r.error) throw r.error;
+  const ids = (d: unknown) => idRow.array().parse(d).map(m => m.user_id);
+  return people(requestRow.array().parse(profiles.data), ids(members.data), ids(admins.data), ownerId);
+}
+
+export async function setAdmin(id: string, admin: boolean) {
+  const {error} = admin
+    ? await supabase.from("organizers").insert({user_id: id})
+    : await supabase.from("organizers").delete().eq("user_id", id);
+  if (error) throw error;
 }
