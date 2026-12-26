@@ -44,7 +44,8 @@ App para que cada persona de los cursos de parrilleros registre qué días y hor
 
 - Títulos con Big Shoulders Display (letra de rótulo, `font-display`); el texto normal con la letra del sistema.
 - Movimiento solo como respuesta a lo que toca la persona (la grilla se enciende como brasa desde la hora de inicio, el guardado confirma, las filas salen). Nada se mueve solo, salvo el inicio marcado que late mientras espera. Con "reducir movimiento" todo queda quieto (`styles.css`).
-- Botones: el principal naranja; los secundarios rellenos en gris cálido; Volver y Salir discretos (`quiet` en `src/ui.ts`).
+- Botones: el principal naranja; los secundarios rellenos en gris cálido; Salir discreto (`quiet` en `src/ui.ts`) y solo en Inicio.
+- Navegación: barra de pestañas fija abajo (`src/Tabs.tsx`), sin botones de Volver. Quien organiza: Inicio, Equipo (con Ver disponibilidad y Personas) y Solicitudes con contador. Quien participa: Inicio, Esta semana y Próxima.
 - Poco texto en pantalla: se usa desde el celular, así que cada vista muestra lo justo. Etiquetas cortas y sin párrafos de explicación.
 
 ## Decisiones
