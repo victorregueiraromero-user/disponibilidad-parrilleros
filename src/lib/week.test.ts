@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest";
-import {dayDate, edgeTime, editableWeeks, mondayOf, rangeToSlots, slotsToRanges, today, todayIndex, todayLabel, toggleRange, weekLabel, weekSummary} from "./week";
+import {dayDate, edgeTime, editableWeeks, mondayOf, rangeToSlots, slotsToRanges, today, todayLabel, toggleRange, weekLabel, habitual} from "./week";
 
 describe("bloques", () => {
   it("de 16:30 en adelante el martes son los bloques 17 a 27 del día 1", () => {
@@ -78,12 +78,26 @@ describe("edición", () => {
   it("saluda con la fecha de hoy en Ciudad de México", () => {
     const now = new Date("2026-12-17T05:30:00Z"); // 23:30 del miércoles en CDMX
     expect(todayLabel(now)).toBe("Miércoles 16 de diciembre");
-    expect(todayIndex(now)).toBe(2);
   });
 
-  it("resume los días y las horas de una semana", () => {
-    expect(weekSummary([])).toEqual({days: [false, false, false, false, false, false, false], text: null});
-    expect(weekSummary([0, 1, 30])).toEqual({days: [true, true, false, false, false, false, false], text: "2 días, 1.5 horas"});
-    expect(weekSummary([0, 1]).text).toBe("1 día, 1 hora");
+});
+
+describe("horario habitual", () => {
+  it("con menos de dos semanas con horarios no sugiere nada", () => {
+    expect(habitual([[1, 2], []])).toEqual([]);
+  });
+
+  it("sugiere lo que se repite y pesa más lo reciente", () => {
+    // 5 está en las tres; 9 solo en la más reciente (1 / 1.96 ≥ 0.5); 20 solo en la más vieja (0.36 / 1.96).
+    expect(habitual([[5, 9], [5], [5, 20]])).toEqual([5, 9]);
+  });
+
+  it("las semanas vacías no cuentan", () => {
+    expect(habitual([[3], [], [3]])).toEqual([3]);
+  });
+
+  it("solo mira las últimas ocho semanas con horarios", () => {
+    const old = Array.from({length: 8}, () => [1]);
+    expect(habitual([...old, [7], [7], [7], [7]])).toEqual([1]);
   });
 });

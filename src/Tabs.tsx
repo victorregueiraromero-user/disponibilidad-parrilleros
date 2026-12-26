@@ -4,18 +4,16 @@ import {Link, useLocation} from "react-router";
 import type {Access} from "./lib/access";
 import {loadRequests} from "./lib/supabase";
 import {tabsFor, type Icon} from "./lib/tabs";
-import {editableWeeks} from "./lib/week";
 
 const ICONS: Record<Icon, string> = {
   home: "M3 11l9-7 9 7M5 10v10h14V10",
-  week: "M4 6h16v14H4zM4 10h16M8 3v5M16 3v5",
   team: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21v-1a6 6 0 0 1 12 0v1M16 3.5a4 4 0 0 1 0 7.5M22 21v-1a6 6 0 0 0-4-5.6",
-  inbox: "M4 4h16v12H8l-4 4zM8 9h8M8 12h5",
+  admin: "M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6zM9 12l2 2 4-4",
 };
 
 export function TabBar({access}: {access: Access}) {
   const {pathname} = useLocation();
-  const tabs = tabsFor(access.organizer, pathname, editableWeeks());
+  const tabs = tabsFor(access.organizer, pathname);
   // Se vuelve a contar al cambiar de pantalla, así baja después de aceptar o rechazar.
   const [pending, setPending] = useState(0);
   useEffect(() => {
@@ -25,11 +23,14 @@ export function TabBar({access}: {access: Access}) {
     return () => { live = false };
   }, [access.organizer, pathname]);
 
-  return (
+  if (!tabs.length) return null;
+  return (<>
+    {/* Espacio para que la barra fija no tape el final de la pantalla. */}
+    <div aria-hidden="true" className="h-20" />
     <nav aria-label="Secciones" className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-[#232120] pb-[env(safe-area-inset-bottom)]">
       <ul className="mx-auto grid max-w-xl grid-cols-3 gap-1 px-2 pt-1.5 pb-2">
         {tabs.map(t => {
-          const badge = t.icon === "inbox" && pending > 0;
+          const badge = t.icon === "admin" && pending > 0;
           return (
             <li key={t.to}>
               <Link to={t.to} aria-current={t.current ? "page" : undefined}
@@ -44,5 +45,6 @@ export function TabBar({access}: {access: Access}) {
             </li>);
         })}
       </ul>
-    </nav>);
+    </nav>
+  </>);
 }

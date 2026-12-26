@@ -86,14 +86,19 @@ export function todayLabel(now = new Date()): string {
   return s[0].toUpperCase() + s.slice(1);
 }
 
-// Día de la semana de hoy: 0 = lunes.
-export function todayIndex(now = new Date()): number {
-  return (new Date(`${today(now)}T00:00:00Z`).getUTCDay() + 6) % 7;
-}
-
-// Qué días tienen horario y cuánto suman: "3 días, 12 horas" o "1 día, 1.5 horas".
-export function weekSummary(slots: number[]): {days: boolean[]; text: string | null} {
-  const days = DAYS.map((_, d) => slots.some(s => Math.floor(s / SLOTS_PER_DAY) === d));
-  const n = days.filter(Boolean).length, hours = slots.length / 2;
-  return {days, text: n ? `${n} ${n === 1 ? "día" : "días"}, ${hours.toLocaleString("es-MX")} ${hours === 1 ? "hora" : "horas"}` : null};
+// Horario habitual, sin IA: promedio de las últimas semanas con horarios, la más reciente primero.
+// Cada semana pesa `decay` veces la siguiente más nueva (1, 0.6, 0.36…); un bloque se sugiere si junta al menos
+// `threshold` del peso total. Las semanas vacías no cuentan: no cargar no es lo mismo que no poder.
+// Hacen falta al menos dos semanas para hablar de costumbre.
+export function habitual(history: number[][], decay = 0.6, threshold = 0.5): number[] {
+  const weeks = history.filter(w => w.length).slice(0, 8);
+  if (weeks.length < 2) return [];
+  const score = new Map<number, number>();
+  let total = 0;
+  weeks.forEach((w, i) => {
+    const weight = decay ** i;
+    total += weight;
+    for (const s of new Set(w)) score.set(s, (score.get(s) ?? 0) + weight);
+  });
+  return [...score].filter(([, v]) => v / total >= threshold).map(([s]) => s).sort((a, b) => a - b);
 }

@@ -10,8 +10,9 @@ const hours = Array.from({length: SLOTS_PER_DAY}, (_, i) => i);
 const bar = "grid grid-cols-[repeat(28,minmax(0,1fr))] gap-px";
 
 export function Team() {
-  const {monday = ""} = useParams();
   const [current, next] = editableWeeks();
+  // /equipo es la semana en curso; /equipo/:monday, otra para consulta.
+  const {monday = current} = useParams();
   // Semanas anteriores para consulta, hasta la próxima.
   const valid = /^\d{4}-\d{2}-\d{2}$/.test(monday) && mondayOf(monday) === monday && monday <= next;
   const [people, setPeople] = useState<Person[] | "error">();

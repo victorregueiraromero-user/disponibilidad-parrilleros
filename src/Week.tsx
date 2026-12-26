@@ -1,30 +1,31 @@
 // Cargar la disponibilidad de una semana en una grilla: se toca la hora de inicio y luego la final.
+// Se puede copiar la semana anterior o usar el horario habitual (lib/week.ts, habitual) y luego ajustar.
 import {useEffect, useState} from "react";
-import {useParams} from "react-router";
-import {DAYS, SLOTS_PER_DAY, dayDate, edgeTime, editableWeeks, slotsToRanges, toggleRange, weekLabel} from "./lib/week";
-import {loadWeek, saveWeek} from "./lib/supabase";
-import {primary} from "./ui";
+import {DAYS, SLOTS_PER_DAY, addDays, dayDate, edgeTime, habitual, slotsToRanges, toggleRange, weekLabel} from "./lib/week";
+import {loadHistory, loadWeek, saveWeek} from "./lib/supabase";
+import {onCard, primary} from "./ui";
 
 const cols = "grid grid-cols-[2.75rem_repeat(7,minmax(0,1fr))] gap-0.5";
 const rows = Array.from({length: SLOTS_PER_DAY}, (_, i) => i);
 
-export function Week({userId}: {userId: string}) {
-  const {monday = ""} = useParams();
-  const editable = editableWeeks().includes(monday);
+const rangesText = (slots: number[]) => slotsToRanges(slots).map(r => `${DAYS[r.day].slice(0, 3)} ${edgeTime(r.from)} a ${edgeTime(r.to)}`);
+
+// aboveTabs: el botón de guardar queda encima de la barra de pestañas, que está fija abajo.
+export function WeekEditor({userId, monday, aboveTabs}: {userId: string; monday: string; aboveTabs: boolean}) {
   const [slots, setSlots] = useState<number[] | "error">();
+  const [history, setHistory] = useState<{week: string; slots: number[]}[]>([]);
   const [anchor, setAnchor] = useState<number | null>(null);
   const [save, setSave] = useState<"idle" | "saving" | "saved" | "error">("idle");
   // Las casillas que acaban de cambiar, para encenderlas o apagarlas una tras otra desde el inicio.
   const [flash, setFlash] = useState<{id: number; slots: number[]; on: boolean; from: number} | null>(null);
 
   useEffect(() => {
-    if (!editable) return;
     let live = true;
-    loadWeek(userId, monday).then(s => live && setSlots(s), () => live && setSlots("error"));
+    Promise.all([loadWeek(userId, monday), loadHistory(userId, monday)])
+      .then(([s, h]) => { if (live) { setSlots(s); setHistory(h); } }, () => live && setSlots("error"));
     return () => { live = false };
-  }, [userId, monday, editable]);
+  }, [userId, monday]);
 
-  if (!editable) return <p>Esa semana no se puede cargar.</p>;
   if (slots === undefined) return <p className="text-mut">Cargando…</p>;
   if (slots === "error") return <p role="alert" className="text-acc">No se pudo cargar. Recarga la página.</p>;
 
@@ -45,6 +46,20 @@ export function Week({userId}: {userId: string}) {
     setAnchor(null);
   }
 
+  // Copiar o usar el habitual reemplaza la grilla; se enciende desde el primer bloque que cambia.
+  function fill(next: number[]) {
+    const now = new Set(next), changed = [...new Set([...list, ...next])].filter(s => on.has(s) !== now.has(s)).sort((a, b) => a - b);
+    if (!changed.length) return;
+    setSave("idle");
+    setAnchor(null);
+    setFlash({id: Date.now(), slots: changed, on: true, from: changed[0]});
+    setSlots(next);
+  }
+
+  const previous = history.find(h => h.week === addDays(monday, -7))?.slots ?? [];
+  const usual = habitual(history.map(h => h.slots));
+  const usualText = rangesText(usual);
+
   async function submit() {
     setSave("saving");
     setAnchor(null);
@@ -56,11 +71,23 @@ export function Week({userId}: {userId: string}) {
     }
   }
 
-  const summary = slotsToRanges(list).map(r => `${DAYS[r.day].slice(0, 3)} ${edgeTime(r.from)} a ${edgeTime(r.to)}`);
+  const summary = rangesText(list);
 
   return (
     <div className="grid gap-4">
       <h2 className="font-display text-2xl font-bold">{weekLabel(monday)}</h2>
+      {(usual.length > 0 || previous.length > 0) && (
+        <div className="grid gap-3 rounded-2xl bg-soft p-3">
+          {usual.length > 0 && (
+            <div className="flex items-center gap-3">
+              <span className="grid min-w-0 flex-1 text-sm">
+                <b className="font-medium">Tu horario habitual</b>
+                <span className="text-mut">{usualText.slice(0, 2).join(", ")}{usualText.length > 2 ? ` y ${usualText.length - 2} más` : ""}</span>
+              </span>
+              <button type="button" className={onCard} onClick={() => fill(usual)}>Usar</button>
+            </div>)}
+          {previous.length > 0 && <button type="button" className={onCard} onClick={() => fill(previous)}>Copiar semana anterior</button>}
+        </div>)}
       <p role="status" className="text-sm text-mut">
         {anchor === null ? "Toca la hora de inicio y luego la final." : "Ahora toca la hora final del mismo día."}
       </p>
@@ -91,7 +118,7 @@ export function Week({userId}: {userId: string}) {
         <b>Resumen</b>
         {summary.length ? summary.map(s => <span key={s}>{s}</span>) : <span className="text-mut">Sin horarios</span>}
       </div>
-      <div className="sticky bottom-0 grid gap-2 border-t border-line bg-bg py-3">
+      <div className={`sticky ${aboveTabs ? "bottom-[calc(4.5rem+env(safe-area-inset-bottom))]" : "bottom-0"} grid gap-2 border-t border-line bg-bg py-3`}>
         <button type="button" className={`${primary} inline-flex items-center justify-center gap-2`} disabled={save === "saving"} onClick={submit}>
           {save === "saving" && <span aria-hidden="true" className="size-4 rounded-full border-2 border-bg/30 border-t-bg animate-[spin_.7s_linear_infinite]" />}
           {save === "saved" && <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4 animate-[pop_.3s_ease-out]" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M3 8.5l3.2 3L13 4.5" /></svg>}
