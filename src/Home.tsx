@@ -50,7 +50,7 @@ function WeekCard({title, monday, slots, isCurrent}: {title: string; monday: str
 const row = "group flex min-h-16 items-center gap-3 rounded-2xl bg-soft px-4 py-3 transition duration-150 hover:bg-raise active:scale-[.99]";
 const chevron = <span aria-hidden="true" className="text-xl text-acc transition group-hover:translate-x-0.5">›</span>;
 
-function Team({current}: {current: string}) {
+function Team({current, owner}: {current: string; owner: boolean}) {
   const team = useData(() => loadTeam(current), true);
   const requests = useData(loadRequests, true);
   const loaded = Array.isArray(team) ? team.filter(p => p.slots.length).length : 0;
@@ -71,6 +71,11 @@ function Team({current}: {current: string}) {
         {pending > 0 && <span aria-hidden="true" className="grid size-7 place-items-center rounded-full bg-acc text-sm font-bold text-bg">{pending}</span>}
         {chevron}
       </Link>
+      {owner && (
+        <Link to="/personas" className={row}>
+          <span className="grid flex-1"><span className="font-medium">Personas</span><span className="text-sm text-mut">Elige quién es admin</span></span>
+          {chevron}
+        </Link>)}
     </section>);
 }
 
@@ -86,7 +91,7 @@ export function Home({access, userId}: {access: Access; userId: string}) {
         <h2 className="font-display text-5xl font-extrabold leading-none">Hola{first ? `, ${first}` : ""}</h2>
       </div>
       {/* Quien organiza ve primero al equipo: es su tarea principal. */}
-      {access.organizer && <Team current={current} />}
+      {access.organizer && <Team current={current} owner={access.owner} />}
       {access.member && (
         <section className="grid gap-3">
           {access.organizer && <h2 className="font-display text-2xl font-bold">Tus horarios</h2>}
