@@ -1,18 +1,14 @@
-// Pestañas de abajo: quien organiza va entre Inicio, Equipo y Solicitudes; quien participa, entre Inicio y sus dos semanas.
-export type Icon = "home" | "week" | "team" | "inbox";
+// Pestañas de abajo, solo para quien organiza: Inicio (sus horarios), Equipo (la disponibilidad) y Admin.
+// Quien participa solo tiene Inicio, así que no ve barra.
+export type Icon = "home" | "team" | "admin";
 export type Tab = {to: string; label: string; icon: Icon; current: boolean};
 
-export function tabsFor(organizer: boolean, path: string, [current, next]: string[]): Tab[] {
-  const tabs = organizer
-    ? [
-        {to: "/", label: "Inicio", icon: "home" as const, on: !/^\/(equipo|personas|solicitudes)/.test(path)},
-        {to: "/equipo", label: "Equipo", icon: "team" as const, on: /^\/(equipo|personas)/.test(path)},
-        {to: "/solicitudes", label: "Solicitudes", icon: "inbox" as const, on: path.startsWith("/solicitudes")},
-      ]
-    : [
-        {to: "/", label: "Inicio", icon: "home" as const, on: path !== `/semana/${current}` && path !== `/semana/${next}`},
-        {to: `/semana/${current}`, label: "Esta semana", icon: "week" as const, on: path === `/semana/${current}`},
-        {to: `/semana/${next}`, label: "Próxima", icon: "week" as const, on: path === `/semana/${next}`},
-      ];
-  return tabs.map(({on, ...t}) => ({...t, current: on}));
+export function tabsFor(organizer: boolean, path: string): Tab[] {
+  if (!organizer) return [];
+  const team = path.startsWith("/equipo"), admin = path.startsWith("/admin");
+  return [
+    {to: "/", label: "Inicio", icon: "home", current: !team && !admin},
+    {to: "/equipo", label: "Equipo", icon: "team", current: team},
+    {to: "/admin", label: "Admin", icon: "admin", current: admin},
+  ];
 }
