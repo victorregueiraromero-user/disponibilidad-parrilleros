@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest";
-import {busiestSlot, heat, teamWeek, whoAt} from "./team";
+import {BANDS, bandHours, bandWho, heat, teamWeek} from "./team";
 
 const A = "00000000-0000-4000-8000-00000000000a", B = "00000000-0000-4000-8000-00000000000b", C = "00000000-0000-4000-8000-00000000000c";
 
@@ -12,11 +12,20 @@ describe("disponibilidad de todos", () => {
     expect(people).toEqual([{id: B, name: "Ana", slots: []}, {id: A, name: "Beto", slots: [3, 4]}]);
   });
 
-  it("dice quién puede a una hora y cuál hora junta a más gente", () => {
-    const people = [{id: A, name: "Ana", slots: [30, 31]}, {id: B, name: "Beto", slots: [31, 32]}];
-    expect(whoAt(people, 31).map(p => p.name)).toEqual(["Ana", "Beto"]);
-    expect(busiestSlot(people, 1)).toBe(31);
-    expect(busiestSlot(people, 0)).toBe(0);
+  it("da las horas de cada persona dentro de la mañana, la tarde y la noche", () => {
+    const [manana, tarde, noche] = BANDS;
+    // Martes (día 1): de 11:00 a 13:00 y de 17:00 a 22:00.
+    const slots = [...Array.from({length: 4}, (_, i) => 28 + 6 + i), ...Array.from({length: 10}, (_, i) => 28 + 18 + i)];
+    expect(bandHours(slots, 1, manana)).toEqual(["11:00 a 12:00"]);
+    expect(bandHours(slots, 1, tarde)).toEqual(["12:00 a 13:00"]);
+    expect(bandHours(slots, 1, noche)).toEqual(["17:00 a 22:00"]);
+    expect(bandHours(slots, 2, noche)).toEqual([]);
+  });
+
+  it("cuenta en la franja a quien puede aunque sea un rato", () => {
+    const people = [{id: A, name: "Ana", slots: [16]}, {id: B, name: "Beto", slots: [15]}, {id: C, name: "Carla", slots: []}];
+    expect(bandWho(people, 0, BANDS[2]).map(x => [x.person.name, x.hours])).toEqual([["Ana", ["16:00 a 16:30"]]]);
+    expect(bandWho(people, 0, BANDS[1]).map(x => x.person.name)).toEqual(["Beto"]);
   });
 
   it("va del gris al rojo SMP con número claro", () => {

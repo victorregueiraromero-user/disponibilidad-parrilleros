@@ -1,13 +1,32 @@
-// Quien organiza ve, día por día, la línea de horarios de cada miembro y cuántos coinciden a cada hora.
+// Quien organiza ve quiénes pueden por la mañana, la tarde y la noche: día por día, o toda la semana en una tabla.
 import {useEffect, useState} from "react";
 import {Link, useParams} from "react-router";
-import {DAYS, SLOTS_PER_DAY, addDays, dayDate, edgeTime, editableWeeks, mondayOf, slotsToRanges, today, weekLabel} from "./lib/week";
-import {busiestSlot, heat, whoAt, type Person} from "./lib/team";
+import {DAYS, addDays, dayDate, edgeTime, editableWeeks, mondayOf, today, weekLabel} from "./lib/week";
+import {BANDS, bandWho, heat, type Band, type Person} from "./lib/team";
 import {loadTeam} from "./lib/supabase";
-import {field, secondary} from "./ui";
 
-const hours = Array.from({length: SLOTS_PER_DAY}, (_, i) => i);
-const bar = "grid grid-cols-[repeat(28,minmax(0,1fr))] gap-px";
+const round = "grid size-11 shrink-0 place-items-center rounded-full bg-soft transition duration-150 hover:bg-raise active:scale-[.95]";
+const first = (name: string) => name.split(" ")[0];
+const names = (xs: string[]) => xs.length > 1 ? `${xs.slice(0, -1).join(", ")} y ${xs.at(-1)}` : xs.join("");
+const span = (b: Band) => `${edgeTime(b.from)} a ${edgeTime(b.to)}`;
+
+function Arrow({d}: {d: string}) {
+  return <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
+}
+
+// Quiénes pueden en una franja, con sus horas, y quiénes no.
+function Who({people, day, band}: {people: Person[]; day: number; band: Band}) {
+  const who = bandWho(people, day, band), no = people.filter(p => !who.some(x => x.person.id === p.id));
+  return <>
+    {who.length > 0 && <ul className="grid">
+      {who.map(x => <li key={x.person.id} className="flex justify-between gap-3 border-t border-raise py-2">
+        <span className="min-w-0 truncate font-semibold">{x.person.name}</span>
+        <span className="shrink-0 text-right">{x.hours.join(", ")}</span>
+      </li>)}
+    </ul>}
+    <p className="text-sm text-mut">{!who.length ? "Nadie puede." : no.length ? `No pueden: ${names(no.map(p => first(p.name)))}.` : "Pueden todos."}</p>
+  </>;
+}
 
 export function Team() {
   const [current, next] = editableWeeks();
@@ -16,8 +35,9 @@ export function Team() {
   // Semanas anteriores para consulta, hasta la próxima.
   const valid = /^\d{4}-\d{2}-\d{2}$/.test(monday) && mondayOf(monday) === monday && monday <= next;
   const [people, setPeople] = useState<Person[] | "error">();
+  const [view, setView] = useState<"dia" | "semana">("dia");
   const [day, setDay] = useState(() => monday === current ? (new Date(`${today()}T00:00:00Z`).getUTCDay() + 6) % 7 : 0);
-  const [slot, setSlot] = useState<number | null>(null);
+  const [band, setBand] = useState<number | null>(null);
 
   useEffect(() => {
     if (!valid) return;
@@ -29,74 +49,90 @@ export function Team() {
 
   if (!valid) return <p>Esa semana no existe.</p>;
 
-  const nav = (
-    <nav className="flex justify-between gap-3">
-      <Link to={`/equipo/${addDays(monday, -7)}`} className={`${secondary} inline-flex items-center`}>‹ Anterior</Link>
-      {monday < next && <Link to={`/equipo/${addDays(monday, 7)}`} className={`${secondary} inline-flex items-center`}>Siguiente ›</Link>}
+  const tag = monday === current ? "Esta semana" : monday === next ? "Próxima semana" : monday === addDays(current, -7) ? "Semana pasada" : "";
+  const header = (
+    <nav aria-label="Semana" className="flex items-center gap-2">
+      <Link to={`/equipo/${addDays(monday, -7)}`} aria-label="Semana anterior" className={round}><Arrow d="M15 6l-6 6 6 6" /></Link>
+      <div className="flex flex-1 flex-col items-center">
+        <h2 className="font-display text-3xl font-extrabold leading-tight">{weekLabel(monday)}</h2>
+        {tag && <span className="text-sm text-mut">{tag}</span>}
+      </div>
+      {monday < next
+        ? <Link to={`/equipo/${addDays(monday, 7)}`} aria-label="Semana siguiente" className={round}><Arrow d="M9 6l6 6-6 6" /></Link>
+        : <span className="size-11 shrink-0" />}
     </nav>);
-  const header = <h2 className="font-display text-2xl font-bold">{weekLabel(monday)}</h2>;
 
   if (people === undefined) return <div className="grid gap-4">{header}<p className="text-mut">Cargando…</p></div>;
   if (people === "error") return <div className="grid gap-4">{header}<p role="alert" className="text-flame">No se pudo cargar. Recarga la página.</p></div>;
-  if (!people.length) return <div className="grid gap-4">{header}<p className="text-mut">Todavía no hay miembros.</p>{nav}</div>;
+  if (!people.length) return <div className="grid gap-4">{header}<p className="text-mut">Todavía no hay miembros.</p></div>;
 
-  const list = people;
-  const total = list.length;
-  const at = slot ?? busiestSlot(list, day);
-  const yes = whoAt(list, at), no = list.filter(p => !yes.includes(p));
-  const dayStart = day * SLOTS_PER_DAY;
+  const total = people.length;
+  const missing = people.filter(p => !p.slots.length).map(p => first(p.name));
+  const count = (d: number, b: Band) => bandWho(people, d, b).length;
+  // En la tabla, la franja elegida; si no se eligió, la del día con más gente.
+  const picked = band ?? BANDS.reduce((best, b, i) => count(day, b) > count(day, BANDS[best]) ? i : best, 0);
 
   return (
     <div className="grid gap-4">
       {header}
-      <div className="grid grid-cols-7 gap-1">
-        {DAYS.map((name, d) => (
-          <button key={d} type="button" aria-pressed={d === day} aria-label={`${name} ${dayDate(monday, d)}`}
-            onClick={() => { setDay(d); setSlot(null); }}
-            className={`flex min-h-13 flex-col items-center justify-center rounded-lg leading-tight transition duration-150 active:scale-[.95] ${d === day ? "bg-acc text-white" : "bg-soft hover:bg-raise"}`}>
-            <b className="font-display text-base">{name[0]}</b><span className="text-xs">{dayDate(monday, d).split(" ")[0]}</span>
+      <p className="rounded-xl bg-soft px-3 py-2.5 text-sm">
+        {total - missing.length} de {total} ya cargaron{missing.length ? <span className="text-mut">. Faltan {names(missing)}.</span> : "."}
+      </p>
+      <div className="grid grid-cols-2 gap-1 rounded-xl bg-soft p-1">
+        {([["dia", "Día por día"], ["semana", "Toda la semana"]] as const).map(([v, label]) => (
+          <button key={v} type="button" aria-pressed={v === view} onClick={() => setView(v)}
+            className={`min-h-11 rounded-lg font-medium transition duration-150 active:scale-[.97] ${v === view ? "bg-acc font-semibold text-white" : "text-mut hover:text-ink"}`}>
+            {label}
           </button>))}
       </div>
-      <h3 className="font-display text-xl font-semibold">{DAYS[day]} {dayDate(monday, day)}</h3>
-      <div className="grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-x-2 gap-y-3">
-        <span />
-        <div className={`${bar} text-[11px] text-mut`} aria-hidden="true">
-          {["8", "11", "14", "17"].map(h => <span key={h} className="col-span-6">{h}</span>)}<span className="col-span-4">20</span>
+
+      {view === "dia" ? <>
+        <div className="grid grid-cols-7 gap-1">
+          {DAYS.map((name, d) => (
+            <button key={d} type="button" aria-pressed={d === day} aria-label={`${name} ${dayDate(monday, d)}`}
+              onClick={() => { setDay(d); setBand(null); }}
+              className={`flex min-h-13 flex-col items-center justify-center rounded-lg leading-tight transition duration-150 active:scale-[.95] ${d === day ? "bg-acc text-white" : "bg-soft hover:bg-raise"}`}>
+              <b className="font-display text-base">{name[0]}</b><span className="text-xs">{dayDate(monday, d).split(" ")[0]}</span>
+            </button>))}
         </div>
-        <b className="text-xs">Coinciden</b>
-        <div className={bar}>
-          {hours.map(h => {
-            const s = dayStart + h, n = whoAt(list, s).length, c = heat(n, total);
-            return <button key={h} type="button" aria-label={`${edgeTime(h)}, ${n} de ${total}`} onClick={() => setSlot(s)}
-              style={{background: c.bg, color: c.fg}}
-              className={`h-8 rounded-sm p-0 text-[10px] font-bold transition-shadow ${s === at ? "ring-2 ring-ink" : ""}`}>{n || ""}</button>;
+        <div key={day} className="grid gap-3">
+          {BANDS.map((b, i) => {
+            const n = count(day, b);
+            return (
+              <section key={b.name} aria-label={`${DAYS[day]}, ${b.name.toLowerCase()}`} className="grid gap-2 rounded-2xl bg-soft p-4 animate-[rise_.25s_ease-out_backwards]" style={{animationDelay: `${i * 60}ms`}}>
+                <div className="flex items-center justify-between gap-3">
+                  <div className="grid">
+                    <h3 className="font-display text-2xl font-extrabold leading-none">{b.name}</h3>
+                    <span className="text-sm text-mut">{span(b)}</span>
+                  </div>
+                  <b className={`font-display text-2xl font-extrabold ${n ? "text-flame" : "text-mut"}`}>{n} de {total}</b>
+                </div>
+                <Who people={people} day={day} band={b} />
+              </section>);
           })}
         </div>
-        {list.map(p => {
-          const mine = new Set(p.slots), ranges = slotsToRanges(p.slots).filter(r => r.day === day);
-          return [
-            <span key={`${p.id}-n`} className="truncate text-sm">{p.name}</span>,
-            <div key={`${p.id}-b`} className="grid gap-0.5">
-              <div key={day} className={`${bar} h-4`} aria-hidden="true">
-                {hours.map(h => mine.has(dayStart + h)
-                  ? <span key={h} className="rounded-sm bg-acc" style={{animation: `ignite .3s ease-out ${h * 14}ms backwards`}} />
-                  : <span key={h} className="rounded-sm bg-soft" />)}
-              </div>
-              <span className="text-xs text-mut">{ranges.length ? ranges.map(r => `${edgeTime(r.from)} a ${edgeTime(r.to)}`).join(", ") : "Sin horarios"}</span>
-            </div>];
-        })}
-      </div>
-      <label className="grid gap-1">
-        <span className="text-sm text-mut">Hora</span>
-        <select className={field} value={at - dayStart} onChange={e => setSlot(dayStart + +e.target.value)}>
-          {hours.map(h => <option key={h} value={h}>{edgeTime(h)} · {whoAt(list, dayStart + h).length} de {total}</option>)}
-        </select>
-      </label>
-      <div role="status" key={at} className="grid gap-1 rounded-lg bg-soft p-3 text-sm animate-[rise_.2s_ease-out]">
-        <b>{DAYS[day].slice(0, 3)} {edgeTime(at - dayStart)} · {yes.length} de {total}</b>
-        <span>{yes.length ? `Pueden: ${yes.map(p => p.name).join(", ")}` : "Nadie puede"}</span>
-        <span className="text-mut">{no.length ? `No pueden: ${no.map(p => p.name).join(", ")}` : "Pueden todos"}</span>
-      </div>
-      {nav}
+      </> : <>
+        <div className="grid grid-cols-[3.25rem_repeat(3,minmax(0,1fr))] items-center gap-1">
+          <span />
+          {BANDS.map(b => <span key={b.name} className="grid justify-items-center pb-1 leading-tight">
+            <b className="font-display text-lg font-extrabold">{b.name}</b><span className="text-[11px] text-mut">{span(b)}</span>
+          </span>)}
+          {DAYS.map((name, d) => [
+            <span key={`${d}-n`} className="grid leading-tight"><b className="text-sm">{name.slice(0, 3)}</b><span className="text-xs text-mut">{dayDate(monday, d).split(" ")[0]}</span></span>,
+            ...BANDS.map((b, i) => {
+              const n = count(d, b), c = heat(n, total), on = d === day && i === picked;
+              return <button key={`${d}-${b.name}`} type="button" aria-pressed={on} aria-label={`${name} por la ${b.name.toLowerCase()}, ${n} de ${total}`}
+                onClick={() => { setDay(d); setBand(i); }} style={{background: n ? c.bg : "#232120", color: c.fg}}
+                className={`min-h-11 rounded-lg font-display text-xl font-extrabold transition-shadow ${on ? "ring-2 ring-ink" : ""}`}>{n}</button>;
+            })])}
+        </div>
+        <section role="status" key={`${day}-${picked}`} className="grid gap-1 rounded-2xl bg-soft p-4 animate-[rise_.2s_ease-out]">
+          <div className="flex items-baseline justify-between gap-3">
+            <b>{DAYS[day]}, {BANDS[picked].name.toLowerCase()}</b>
+            <b className="font-display text-2xl font-extrabold text-flame">{count(day, BANDS[picked])} de {total}</b>
+          </div>
+          <Who people={people} day={day} band={BANDS[picked]} />
+        </section>
+      </>}
     </div>);
 }
