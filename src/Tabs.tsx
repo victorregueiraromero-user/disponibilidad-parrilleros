@@ -34,11 +34,11 @@ export function TabBar({access}: {access: Access}) {
           return (
             <li key={t.to}>
               <Link to={t.to} aria-current={t.current ? "page" : undefined}
-                className={`relative flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-xs transition duration-150 active:scale-95 ${t.current ? "font-bold text-acc" : "font-medium text-mut hover:text-ink"}`}>
+                className={`relative flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-xs transition duration-150 active:scale-95 ${t.current ? "font-bold text-flame" : "font-medium text-mut hover:text-ink"}`}>
                 <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={t.current ? 2.4 : 2} strokeLinecap="round" strokeLinejoin="round"><path d={ICONS[t.icon]} /></svg>
                 {t.label}
                 {badge && <>
-                  <span aria-hidden="true" className="absolute top-1 left-[58%] grid h-[18px] min-w-[18px] place-items-center rounded-full bg-acc px-1 text-[11px] font-bold text-bg">{pending}</span>
+                  <span aria-hidden="true" className="absolute top-1 left-[58%] grid h-[18px] min-w-[18px] place-items-center rounded-full bg-acc px-1 text-[11px] font-bold text-white">{pending}</span>
                   <span className="sr-only">, {pending} por revisar</span>
                 </>}
               </Link>

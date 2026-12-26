@@ -27,7 +27,8 @@ export function busiestSlot(people: Person[], day: number): number {
 // Así el número siempre llega a 4.5:1.
 export function heat(n: number, total: number): {bg: string; fg: string} {
   if (n === 0 || total === 0) return {bg: "#2c2a28", fg: "#f2efe9"};
-  const f = n / total, low = f < 0.5, t = low ? 0.2 + 0.6 * f : 0.8 + 0.4 * (f - 0.5);
-  const mix = [[44, 255], [42, 122], [40, 48]].map(([a, b]) => Math.round(a + (b - a) * t));
-  return {bg: `rgb(${mix.join(",")})`, fg: low ? "#f2efe9" : "#1c1b1a"};
+  // Del gris al rojo SMP; el texto claro llega a 4.5:1 en toda la escala.
+  const f = n / total, t = f < 0.5 ? 0.2 + 0.6 * f : 0.8 + 0.4 * (f - 0.5);
+  const mix = [[44, 210], [42, 0], [40, 27]].map(([a, b]) => Math.round(a + (b - a) * t));
+  return {bg: `rgb(${mix.join(",")})`, fg: "#f2efe9"};
 }

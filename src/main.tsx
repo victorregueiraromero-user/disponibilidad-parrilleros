@@ -41,7 +41,7 @@ function Content({session}: {session: Session | null | undefined}) {
 
   if (session === null) return <Login />;
   if (session === undefined || access === undefined) return <p className="text-mut">Cargando…</p>;
-  if (access === "error") return <p role="alert" className="text-acc">No se pudo cargar. Recarga la página.</p>;
+  if (access === "error") return <p role="alert" className="text-flame">No se pudo cargar. Recarga la página.</p>;
 
   const s = step(access);
   if (s === "name") {

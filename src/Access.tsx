@@ -50,7 +50,7 @@ export function Login() {
       </div>
       {/* El iframe de Google es claro: sin esto el navegador le pone fondo blanco en la página oscura. */}
       <div ref={button} className="flex min-h-11 justify-center [color-scheme:light]" />
-      {error && <p role="alert" className="text-acc">
+      {error && <p role="alert" className="text-flame">
         {error === "load" ? "No se pudo cargar el botón de Google. Recarga la página." : "No se pudo entrar. Intenta de nuevo."}
       </p>}
       <a href="privacidad.html" className="inline-flex min-h-11 items-center justify-self-start text-sm text-mut underline underline-offset-4 hover:text-ink">Privacidad</a>
@@ -83,7 +83,7 @@ export function RequestForm({userId, initialName, onSent}: {userId: string; init
         <input required maxLength={60} autoComplete="name" value={name} onChange={e => setName(e.target.value)} className={field} />
       </label>
       <button className={primary} disabled={state === "sending" || !name.trim()}>Pedir acceso</button>
-      {state === "error" && <p role="alert" className="text-acc">No se pudo enviar. Intenta de nuevo.</p>}
+      {state === "error" && <p role="alert" className="text-flame">No se pudo enviar. Intenta de nuevo.</p>}
     </form>);
 }
 
