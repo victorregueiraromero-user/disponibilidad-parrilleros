@@ -2,6 +2,7 @@ import {createClient} from "@supabase/supabase-js";
 import {z} from "zod";
 import {teamRow, teamWeek, type Person} from "./team";
 import {idRow, nameSchema, pendingRequests, people, profileRow, requestRow, type Access, type Person as Member, type Request} from "./access";
+import {courseInput, courseRow, coursesWithNeeds, needRow, type Course, type CourseInput} from "./courses";
 import {memberRoleRow, roleName, roleRow, rolesWithPeople, type Role} from "./roles";
 
 const env = z.object({
@@ -151,5 +152,42 @@ export async function setMemberRole(userId: string, roleId: string, on: boolean)
   const {error} = on
     ? await supabase.from("member_roles").upsert({user_id: userId, role_id: roleId}, {ignoreDuplicates: true})
     : await supabase.from("member_roles").delete().eq("user_id", userId).eq("role_id", roleId);
+  if (error) throw error;
+}
+
+// Todos los cursos con lo que pide cada uno, y los puestos que existen. Solo para quien organiza (RLS).
+export async function loadCourses(): Promise<{courses: Course[]; roles: {id: string; name: string}[]}> {
+  const [courses, needs, roles] = await Promise.all([
+    supabase.from("courses").select("id, name, place, date, from_edge, to_edge"),
+    supabase.from("course_needs").select("course_id, role_id, count"),
+    supabase.from("roles").select("id, name").order("name"),
+  ]);
+  for (const r of [courses, needs, roles]) if (r.error) throw r.error;
+  const list = roleRow.array().parse(roles.data);
+  return {roles: list, courses: coursesWithNeeds(courseRow.array().parse(courses.data), needRow.array().parse(needs.data), list)};
+}
+
+// Crea o cambia un curso; counts es cuántas personas por puesto (0: no lo pide). Se puede reintentar con el mismo id.
+// Primero quita los puestos que ya no pide: si alguno tiene gente asignada la base no deja (23503), y devuelve
+// false sin haber cambiado nada.
+export async function saveCourse(id: string, input: CourseInput, counts: Record<string, number>): Promise<boolean> {
+  const row = {id, ...courseInput.parse(input)};
+  const removed = Object.keys(counts).filter(r => !counts[r]);
+  const needs = Object.keys(counts).filter(r => counts[r]).map(r => ({course_id: id, role_id: r, count: counts[r]}));
+  if (removed.length) {
+    const {error} = await supabase.from("course_needs").delete().eq("course_id", id).in("role_id", removed);
+    if (error?.code === "23503") return false;
+    if (error) throw error;
+  }
+  const course = await supabase.from("courses").upsert(row);
+  if (course.error) throw course.error;
+  const {error} = await supabase.from("course_needs").upsert(needs);
+  if (error) throw error;
+  return true;
+}
+
+// Borra también lo que pide y sus asignaciones.
+export async function deleteCourse(id: string) {
+  const {error} = await supabase.from("courses").delete().eq("id", id);
   if (error) throw error;
 }
