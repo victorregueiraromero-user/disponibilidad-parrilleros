@@ -1,8 +1,8 @@
 // Cursos de un día: cuándo, dónde y cuántas personas de cada puesto necesitan.
 import {z} from "zod";
-import {DAYS, dayDate, edgeTime} from "./week";
+import {DAYS, dayDate, edgeTime, SLOTS_PER_DAY} from "./week";
 
-const edge = z.number().int().min(0).max(28);
+const edge = z.number().int().min(0).max(SLOTS_PER_DAY);
 export const courseRow = z.object({id: z.uuid(), name: z.string(), place: z.string(), date: z.iso.date(), from_edge: edge, to_edge: edge});
 export const needRow = z.object({course_id: z.uuid(), role_id: z.uuid(), count: z.number().int().min(1)});
 type Row = z.infer<typeof courseRow>;
@@ -54,5 +54,5 @@ export function courseWhen({date, from_edge, to_edge}: Pick<Row, "date" | "from_
   return `${day.slice(0, 3)} ${dayDate(date, 0)}, ${edgeTime(from_edge)} a ${edgeTime(to_edge)}`;
 }
 
-// Al mover el inicio se conserva la duración, sin pasar de las 22:00.
-export const moveStart = (from: number, to: number, start: number) => Math.min(28, start + to - from);
+// Al mover el inicio se conserva la duración, sin pasar de las 24:00.
+export const moveStart = (from: number, to: number, start: number) => Math.min(SLOTS_PER_DAY, start + to - from);

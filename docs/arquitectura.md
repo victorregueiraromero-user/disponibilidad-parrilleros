@@ -32,7 +32,7 @@ Lo aplica la base de datos en cada consulta, aunque alguien modifique la app en 
 | Tamaño de los datos al año | menos de 1 MB | 500 MB de base |
 | Sitio publicado (GitHub Pages) | menos de 1 MB | 1 GB, y 100 GB al mes de transferencia (límite flexible) |
 
-Hoy cada fila de horarios pesa unos 145 bytes; una semana llena, con los 196 bloques de media hora marcados, ronda los 450. Límites tomados de la documentación de Supabase (Billing, Free Plan) y de GitHub Pages (GitHub Pages limits), en diciembre de 2026.
+Hoy cada fila de horarios pesa unos 145 bytes; una semana llena, con los 224 bloques de media hora marcados, ronda los 500. Límites tomados de la documentación de Supabase (Billing, Free Plan) y de GitHub Pages (GitHub Pages limits), en diciembre de 2026.
 
 ## Qué vigilar
 

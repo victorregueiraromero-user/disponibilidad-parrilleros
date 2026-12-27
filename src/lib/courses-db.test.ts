@@ -121,9 +121,9 @@ describe("reglas de los datos", () => {
   const course = (from: number, to: number, name = "x") =>
     as(ADMIN, `insert into courses (name, place, date, from_edge, to_edge) values ('${name}', 'x', '2027-01-09', ${from}, ${to})`);
 
-  test("el curso cabe entre 8:00 y 22:00 y empieza antes de terminar", async () => {
-    expect((await course(0, 28)).changed).toBe(1);
-    for (const [from, to] of [[-1, 4], [20, 29], [8, 8], [9, 8]]) await expect(course(from, to)).rejects.toThrow(/check constraint/);
+  test("el curso cabe entre 8:00 y 24:00 y empieza antes de terminar", async () => {
+    expect((await course(0, 32)).changed).toBe(1);
+    for (const [from, to] of [[-1, 4], [20, 33], [8, 8], [9, 8]]) await expect(course(from, to)).rejects.toThrow(/check constraint/);
     await expect(course(0, 4, "")).rejects.toThrow(/check constraint/);
   });
   test("no se repite el nombre de un puesto ni se piden cero personas", async () => {
@@ -153,5 +153,18 @@ describe("reglas de los datos", () => {
   test("quien deja de ser miembro sale de sus cursos", async () => {
     const {rows} = await as(ADMIN, `delete from members where user_id = '${ANA}'`, "select user_id from assignments");
     expect(rows).toEqual([{user_id: BETO}]);
+  });
+});
+
+describe("horarios hasta las 24:00", () => {
+  const save = (slots: string) => as(ANA, `insert into availability (user_id, week_start, slots) values ('${ANA}', public.current_week_start(), '${slots}')`);
+  const upTo = (n: number) => `{${Array.from({length: n}, (_, i) => i).join()}}`;
+
+  test("acepta la semana llena, con los números de antes y los nuevos", async () => {
+    await expect(save(upTo(196))).resolves.toBeDefined();
+    await expect(save(upTo(224))).resolves.toBeDefined();
+  });
+  test("rechaza números que no existen, vacíos y repetidos de más", async () => {
+    for (const bad of ["{224}", "{-1}", "{1,null}", "{{1,2},{3,4}}", `{${Array(225).fill(1).join()}}`]) await expect(save(bad)).rejects.toThrow(/check constraint/);
   });
 });

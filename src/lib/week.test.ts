@@ -1,28 +1,53 @@
 import {describe, expect, it} from "vitest";
-import {dayDate, edgeTime, editableWeeks, mondayOf, rangeToSlots, slotsToRanges, today, todayLabel, toggleRange, weekLabel, habitual} from "./week";
+import {dayDate, edgeTime, editableWeeks, mondayOf, rangeToSlots, fromSaved, savedSlots, slotsToRanges, today, toSaved, todayLabel, toggleRange, weekLabel, habitual} from "./week";
 
 describe("bloques", () => {
-  it("de 16:30 en adelante el martes son los bloques 17 a 27 del día 1", () => {
-    // 16:30 = 8:00 + 17 bloques de 30 min; hasta las 22:00 = borde 28
-    expect(rangeToSlots({day: 1, from: 17, to: 28})).toEqual([45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55]);
+  it("de 16:30 en adelante el martes son los bloques 17 a 31 del día 1", () => {
+    // 16:30 = 8:00 + 17 bloques de 30 min; hasta las 24:00 = borde 32
+    expect(rangeToSlots({day: 1, from: 17, to: 32})).toEqual([49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63]);
   });
 
-  it("el domingo de 21:30 a 22:00 es el último bloque", () => {
-    expect(rangeToSlots({day: 6, from: 27, to: 28})).toEqual([195]);
+  it("el domingo de 23:30 a 24:00 es el último bloque", () => {
+    expect(rangeToSlots({day: 6, from: 31, to: 32})).toEqual([223]);
   });
 
   it("junta bloques seguidos y no une días distintos", () => {
-    // lunes 9:00 a 10:00, lunes 21:30 a 22:00, martes 8:00 a 8:30
-    expect(slotsToRanges([28, 3, 2, 27, 2])).toEqual([
+    // lunes 9:00 a 10:00, lunes 23:30 a 24:00, martes 8:00 a 8:30
+    expect(slotsToRanges([32, 3, 2, 31, 2])).toEqual([
       {day: 0, from: 2, to: 4},
-      {day: 0, from: 27, to: 28},
+      {day: 0, from: 31, to: 32},
       {day: 1, from: 0, to: 1},
     ]);
   });
 
   it("ida y vuelta entre rangos y bloques", () => {
-    const ranges = [{day: 2, from: 0, to: 6}, {day: 2, from: 10, to: 28}, {day: 5, from: 3, to: 4}];
+    const ranges = [{day: 2, from: 0, to: 6}, {day: 2, from: 10, to: 32}, {day: 5, from: 3, to: 4}];
     expect(slotsToRanges(ranges.flatMap(rangeToSlots))).toEqual(ranges);
+  });
+});
+
+describe("números guardados en la base", () => {
+  it("lo guardado cuando el día terminaba a las 22:00 se lee igual", () => {
+    // Los números de antes: día * 28 + bloque.
+    for (let day = 0; day < 7; day++) for (let at = 0; at < 28; at++)
+      expect(slotsToRanges([fromSaved(day * 28 + at)])).toEqual([{day, from: at, to: at + 1}]);
+  });
+
+  it("los de 22:00 a 24:00 van después: 196 = lunes 22:00, 200 = martes 22:00, 223 = domingo 23:30", () => {
+    expect([196, 199, 200, 223].map(n => slotsToRanges([fromSaved(n)])[0])).toEqual([
+      {day: 0, from: 28, to: 29}, {day: 0, from: 31, to: 32}, {day: 1, from: 28, to: 29}, {day: 6, from: 31, to: 32}]);
+  });
+
+  it("cada bloque tiene su número y vuelve igual", () => {
+    const all = Array.from({length: 224}, (_, i) => i);
+    expect(all.map(toSaved).sort((a, b) => a - b)).toEqual(all);
+    expect(all.map(s => fromSaved(toSaved(s)))).toEqual(all);
+  });
+
+  it("al leer quedan en orden, y se rechazan números que no existen", () => {
+    expect(slotsToRanges(savedSlots.parse([27, 28, 196, 197, 198, 199]))).toEqual([{day: 0, from: 27, to: 32}, {day: 1, from: 0, to: 1}]);
+    expect(savedSlots.parse([28, 196])).toEqual([28, 32]);
+    for (const bad of [-1, 224, 1.5]) expect(savedSlots.safeParse([bad]).success).toBe(false);
   });
 });
 
@@ -51,7 +76,7 @@ describe("semanas", () => {
 
 describe("edición", () => {
   it("bordes a hora", () => {
-    expect([edgeTime(0), edgeTime(17), edgeTime(28)]).toEqual(["8:00", "16:30", "22:00"]);
+    expect([edgeTime(0), edgeTime(17), edgeTime(28), edgeTime(32)]).toEqual(["8:00", "16:30", "22:00", "24:00"]);
   });
 
   it("fecha de cada día", () => {

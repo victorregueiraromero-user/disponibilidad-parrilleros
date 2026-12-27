@@ -26,6 +26,11 @@ describe("quién puede", () => {
     expect(status(["2027-01-11", wed(12, 20)]).status).toBe("No puede");
     expect(status(["2027-01-11", rangeToSlots({day: 3, from: 4, to: 12})]).status).toBe("No puede");
   });
+  it("un curso que termina a las 23:30: quien cargó hasta las 22:00 puede un rato", () => {
+    const late = course("noche", {from_edge: 19, to_edge: 31});
+    expect(personStatus(late, [week("x", "2027-01-11", wed(16, 28))])).toEqual({status: "Puede un rato", hours: ["17:30 a 22:00"]});
+    expect(personStatus(late, [week("x", "2027-01-11", wed(16, 32))]).status).toBe("Puede");
+  });
   it("Suele poder: sin esa semana, su habitual cubre todo", () => {
     expect(status(["2026-12-21", wed(0, 14)], ["2026-12-28", wed(4, 12)]).status).toBe("Suele poder");
   });

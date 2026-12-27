@@ -4,7 +4,7 @@ import {Link, useNavigate, useParams} from "react-router";
 import {useData} from "./Courses";
 import {courseInput, moveStart, type Course} from "./lib/courses";
 import {loadCourses, saveCourse} from "./lib/supabase";
-import {edgeTime, today} from "./lib/week";
+import {edgeTime, SLOTS_PER_DAY, today} from "./lib/week";
 import {field, onCard, primary} from "./ui";
 
 const edges = (from: number, to: number) => Array.from({length: to - from + 1}, (_, i) => from + i);
@@ -70,12 +70,12 @@ function Fields({course, roles}: {course?: Course; roles: {id: string; name: str
       <div className="grid grid-cols-2 gap-3">
         <label className="grid gap-1">Inicio
           <select className={field} value={from} onChange={e => { const start = Number(e.target.value); setTo(moveStart(from, to, start)); setFrom(start); }}>
-            {edges(0, 27).map(x => <option key={x} value={x}>{edgeTime(x)}</option>)}
+            {edges(0, SLOTS_PER_DAY - 1).map(x => <option key={x} value={x}>{edgeTime(x)}</option>)}
           </select>
         </label>
         <label className="grid gap-1">Fin
           <select className={field} value={to} onChange={e => setTo(Number(e.target.value))}>
-            {edges(from + 1, 28).map(x => <option key={x} value={x}>{edgeTime(x)}</option>)}
+            {edges(from + 1, SLOTS_PER_DAY).map(x => <option key={x} value={x}>{edgeTime(x)}</option>)}
           </select>
         </label>
       </div>
