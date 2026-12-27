@@ -3,7 +3,14 @@ import {z} from "zod";
 import {DAYS, dayDate, edgeTime, SLOTS_PER_DAY} from "./week";
 
 const edge = z.number().int().min(0).max(SLOTS_PER_DAY);
-export const courseRow = z.object({id: z.uuid(), name: z.string(), place: z.string(), date: z.iso.date(), from_edge: edge, to_edge: edge});
+export const UNIFORMS = ["Negro", "Verde"] as const;
+const uniform = z.enum(UNIFORMS).nullable();
+export type Uniform = (typeof UNIFORMS)[number];
+
+export const courseRow = z.object({id: z.uuid(), name: z.string(), place: z.string(), date: z.iso.date(), from_edge: edge, to_edge: edge,
+  pax: z.number().int().nullable(), code: z.string().nullable(), uniform});
+// Las columnas que se piden a la base: las mismas de courseRow.
+export const courseColumns = Object.keys(courseRow.shape).join(", ");
 export const needRow = z.object({course_id: z.uuid(), role_id: z.uuid(), count: z.number().int().min(1)});
 type Row = z.infer<typeof courseRow>;
 
@@ -17,6 +24,9 @@ export const courseInput = z.object({
   date: z.iso.date(),
   from_edge: edge,
   to_edge: edge,
+  pax: z.number().int().min(1).max(9999).nullable(),
+  code: z.string().trim().toUpperCase().min(1).max(20).nullable(),
+  uniform,
 }).refine(c => c.from_edge < c.to_edge);
 export type CourseInput = z.infer<typeof courseInput>;
 
@@ -53,6 +63,17 @@ export function courseWhen({date, from_edge, to_edge}: Pick<Row, "date" | "from_
   const day = DAYS[(new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7];
   return `${day.slice(0, 3)} ${dayDate(date, 0)}, ${edgeTime(from_edge)} a ${edgeTime(to_edge)}`;
 }
+
+// "40 pax, GDLP393, uniforme negro"; vacío si no hay nada cargado.
+export const courseDetails = ({pax, code, uniform}: Pick<Row, "pax" | "code" | "uniform">) =>
+  [pax && `${pax} pax`, code, uniform && `uniforme ${uniform.toLowerCase()}`].filter(Boolean).join(", ");
+
+// El uniforme casi siempre es por día: un curso nuevo toma el de otro curso de esa fecha.
+export const dayUniform = (courses: Pick<Row, "date" | "uniform">[], date: string): Uniform | null =>
+  courses.find(c => c.date === date && c.uniform)?.uniform ?? null;
+
+// El Maestro Parrillero (MP) es un puesto como los demás, pero cada curso lleva siempre uno. Se reconoce por el nombre.
+export const isLead = (role: string) => /^(maestro parrillero|mp)$/i.test(role.trim().replace(/\s+/g, " "));
 
 // Al mover el inicio se conserva la duración, sin pasar de las 24:00.
 export const moveStart = (from: number, to: number, start: number) => Math.min(SLOTS_PER_DAY, start + to - from);

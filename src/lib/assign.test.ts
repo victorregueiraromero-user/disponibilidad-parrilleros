@@ -1,11 +1,11 @@
 import {describe, expect, it} from "vitest";
-import {alertsOf, candidates, clashOf, courseAlerts, coursesToReview, historyFrom, missing, personStatus, whyNot, type Plan} from "./assign";
+import {alertsOf, candidates, clashOf, courseAlerts, coursesToReview, historyFrom, leadName, missing, personStatus, whyNot, type Plan} from "./assign";
 import type {Course} from "./courses";
 import {rangeToSlots} from "./week";
 
 // Miércoles 13 de enero de 2027, de 10:00 a 14:00. Su semana empieza el lunes 11.
 const course = (id: string, over: Partial<Course> = {}): Course =>
-  ({id, name: id, place: "Centro", date: "2027-01-13", from_edge: 4, to_edge: 12, needs: [{roleId: "i", role: "Instructor", count: 1}, {roleId: "h", role: "Ayudante", count: 2}], ...over});
+  ({id, name: id, place: "Centro", date: "2027-01-13", from_edge: 4, to_edge: 12, pax: null, code: null, uniform: null, needs: [{roleId: "i", role: "Instructor", count: 1}, {roleId: "h", role: "Ayudante", count: 2}], ...over});
 const wed = (from: number, to: number) => rangeToSlots({day: 2, from, to});
 const week = (user_id: string, week_start: string, slots: number[]) => ({user_id, week_start, slots});
 const go = (course_id: string, user_id: string, role_id = "h") => ({course_id, user_id, role_id});
@@ -128,4 +128,12 @@ describe("avisos", () => {
     expect(missing(p, p.courses[0])).toBe(2);
     expect(coursesToReview(p, TODAY)).toBe(0);
   });
+});
+
+it("el nombre del Maestro Parrillero, solo si ya está asignado a ese curso", () => {
+  const needs = [{roleId: "m", role: "Maestro Parrillero", count: 1}, {roleId: "h", role: "Ayudante", count: 2}];
+  const p = plan({courses: [course("a", {needs}), course("b", {needs})], assignments: [go("a", "x"), go("a", "y", "m"), go("b", "x")], names: {x: "Ana", y: "Beto"}});
+  expect(leadName(p, p.courses[0])).toBe("Beto");
+  expect(leadName(p, p.courses[1])).toBeUndefined();
+  expect(leadName(p, course("c"))).toBeUndefined();
 });

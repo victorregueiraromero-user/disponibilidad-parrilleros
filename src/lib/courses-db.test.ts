@@ -156,6 +156,24 @@ describe("reglas de los datos", () => {
   });
 });
 
+describe("pax, código y uniforme", () => {
+  const set = (user: string, values: string) => as(user, `update courses set ${values} where id = '${BASIC}'`);
+
+  test("son opcionales y quien organiza los llena o los vacía", async () => {
+    expect((await as(ADMIN, "select pax, code, uniform from courses")).rows).toEqual(Array(2).fill({pax: null, code: null, uniform: null}));
+    expect((await set(ADMIN, "pax = 40, code = 'GDLP393', uniform = 'Verde'")).changed).toBe(1);
+    expect((await set(ADMIN, "pax = null, code = null, uniform = null")).changed).toBe(1);
+  });
+  test("rechaza valores fuera de los límites", async () => {
+    for (const bad of ["pax = 0", "pax = 10000", "code = ''", `code = '${"a".repeat(21)}'`, "uniform = 'Rojo'"])
+      await expect(set(ADMIN, bad)).rejects.toThrow(/check constraint/);
+  });
+  test("quien participa los ve en sus cursos y no los cambia", async () => {
+    expect(await ids(ANA, "select uniform from courses")).toHaveLength(1);
+    expect((await set(ANA, "uniform = 'Negro'")).changed).toBe(0);
+  });
+});
+
 describe("horarios hasta las 24:00", () => {
   const save = (slots: string) => as(ANA, `insert into availability (user_id, week_start, slots) values ('${ANA}', public.current_week_start(), '${slots}')`);
   const upTo = (n: number) => `{${Array.from({length: n}, (_, i) => i).join()}}`;

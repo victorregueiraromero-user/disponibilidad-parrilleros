@@ -1,7 +1,7 @@
 import {describe, expect, it} from "vitest";
-import {courseInput, coursesWithNeeds, courseWhen, moveStart, myCourses, peopleNeeded, splitCourses} from "./courses";
+import {courseDetails, courseInput, coursesWithNeeds, courseWhen, dayUniform, isLead, moveStart, myCourses, peopleNeeded, splitCourses} from "./courses";
 
-const row = (id: string, date: string, from_edge = 4) => ({id, name: id, place: "Centro", date, from_edge, to_edge: 12});
+const row = (id: string, date: string, from_edge = 4) => ({id, name: id, place: "Centro", date, from_edge, to_edge: 12, pax: null, code: null, uniform: null});
 const roles = [{id: "i", name: "Instructor"}, {id: "h", name: "Ayudante"}];
 const need = (course_id: string, role_id: string, count: number) => ({course_id, role_id, count});
 
@@ -38,9 +38,30 @@ describe("cursos", () => {
   });
 
   it("no acepta nombre o lugar vacíos, fechas inválidas ni un final antes del inicio", () => {
-    const ok = {name: " Parrilla ", place: "Centro", date: "2027-01-09", from_edge: 4, to_edge: 12};
+    const ok = {name: " Parrilla ", place: "Centro", date: "2027-01-09", from_edge: 4, to_edge: 12, pax: 40, code: " gdlp393 ", uniform: "Verde"};
     expect(courseInput.parse(ok).name).toBe("Parrilla");
-    for (const bad of [{name: "  "}, {place: ""}, {name: "a".repeat(61)}, {place: "a".repeat(81)}, {date: ""}, {date: "2027-02-30"}, {to_edge: 4}, {to_edge: 33}])
+    expect(courseInput.parse(ok).code).toBe("GDLP393");
+    expect(courseInput.safeParse({...ok, pax: null, code: null, uniform: null}).success).toBe(true);
+    for (const bad of [{name: "  "}, {place: ""}, {name: "a".repeat(61)}, {place: "a".repeat(81)}, {date: ""}, {date: "2027-02-30"}, {to_edge: 4}, {to_edge: 33},
+      {pax: 0}, {pax: 10000}, {pax: 1.5}, {code: " "}, {code: "a".repeat(21)}, {uniform: "Rojo"}])
       expect(courseInput.safeParse({...ok, ...bad}).success).toBe(false);
+  });
+
+  it("resume pax, código y uniforme, solo los que hay", () => {
+    expect(courseDetails({pax: 40, code: "GDLP393", uniform: "Negro"})).toBe("40 pax, GDLP393, uniforme negro");
+    expect(courseDetails({pax: null, code: "GDLP393", uniform: null})).toBe("GDLP393");
+    expect(courseDetails({pax: null, code: null, uniform: null})).toBe("");
+  });
+
+  it("toma el uniforme de otro curso del mismo día", () => {
+    const list = [row("a", "2027-01-09"), {...row("b", "2027-01-09"), uniform: "Verde" as const}, {...row("c", "2027-01-10"), uniform: "Negro" as const}];
+    expect(dayUniform(list, "2027-01-09")).toBe("Verde");
+    expect(dayUniform(list, "2027-01-11")).toBe(null);
+    expect(dayUniform(list, "")).toBe(null);
+  });
+
+  it("reconoce al Maestro Parrillero por el nombre del puesto", () => {
+    for (const n of ["Maestro Parrillero", " maestro  parrillero ", "MP"]) expect(isLead(n)).toBe(true);
+    for (const n of ["Parrillero", "Ayudante de Maestro Parrillero", ""]) expect(isLead(n)).toBe(false);
   });
 });
