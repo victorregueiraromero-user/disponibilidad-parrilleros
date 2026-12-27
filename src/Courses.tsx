@@ -1,8 +1,8 @@
 // Quien organiza ve los cursos y arma el equipo de cada uno.
 import {useEffect, useState} from "react";
 import {Link, useNavigate, useParams} from "react-router";
-import {courseAlerts, missing, type Plan} from "./lib/assign";
-import {courseWhen, peopleNeeded, splitCourses, type Course} from "./lib/courses";
+import {courseAlerts, leadName, missing, type Plan} from "./lib/assign";
+import {courseDetails, courseWhen, peopleNeeded, splitCourses, type Course} from "./lib/courses";
 import {Staff} from "./Staff";
 import {deleteCourse, loadPlan} from "./lib/supabase";
 import {today} from "./lib/week";
@@ -24,12 +24,15 @@ export function useData<T>(load: () => Promise<T>) {
 
 function Card({plan, course}: {plan: Plan; course: Course}) {
   const upcoming = course.date >= today(), left = missing(plan, course), alerts = courseAlerts(plan, course, today());
+  const details = courseDetails(course), lead = leadName(plan, course);
   return (
     <li>
       <Link to={`/cursos/${course.id}`} className="grid gap-1 rounded-2xl bg-soft p-4 transition duration-150 hover:bg-raise active:scale-[.98]">
         <h3 className="font-display text-2xl font-extrabold leading-tight wrap-anywhere">{course.name}</h3>
         <span>{courseWhen(course)}</span>
         <span className="text-sm text-mut wrap-anywhere">{course.place}, {people(peopleNeeded(course.needs))}</span>
+        {details && <span className="text-sm text-mut wrap-anywhere">{details}</span>}
+        {lead && <span className="text-sm wrap-anywhere">MP: {lead}</span>}
         {upcoming && left > 0 && <span className="text-sm font-semibold">{left === 1 ? "Falta 1" : `Faltan ${left}`}</span>}
         {alerts.length > 0 && <span className="text-sm font-semibold text-flame">{alerts.join(", ")}</span>}
       </Link>
@@ -92,6 +95,7 @@ export function CoursePage() {
         <h2 className="font-display text-4xl font-extrabold leading-none wrap-anywhere">{course.name}</h2>
         <p>{courseWhen(course)}</p>
         <p className="text-mut wrap-anywhere">{course.place}</p>
+        {courseDetails(course) && <p className="text-mut wrap-anywhere">{courseDetails(course)}</p>}
       </div>
       <ul className="grid gap-3">
         {course.needs.map(n => <Staff key={n.roleId} plan={data} course={course} need={n} onPlan={setData} />)}

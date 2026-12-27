@@ -1,6 +1,6 @@
 // Quién puede ir a un curso y qué avisos hay. Se calcula al abrir la app y no se guarda, así no queda desactualizado.
 import {z} from "zod";
-import {peopleNeeded, type Course} from "./courses";
+import {isLead, peopleNeeded, type Course} from "./courses";
 import {bandHours} from "./team";
 import {addDays, habitual, mondayOf, savedSlots, SLOTS_PER_DAY} from "./week";
 
@@ -98,6 +98,13 @@ export const coursesToReview = (plan: Plan, today: string) => plan.courses.filte
 // Lugares sin cubrir. Se suma por puesto: que sobre gente en uno no tapa lo que falta en otro.
 export const missing = (plan: Plan, course: Course) => peopleNeeded(course.needs.map(n => ({...n,
   count: Math.max(0, n.count - plan.assignments.filter(a => a.course_id === course.id && a.role_id === n.roleId).length)})));
+
+// El nombre del Maestro Parrillero asignado, si ya hay.
+export function leadName(plan: Plan, course: Course): string | undefined {
+  const lead = course.needs.find(n => isLead(n.role));
+  const a = lead && plan.assignments.find(a => a.course_id === course.id && a.role_id === lead.roleId);
+  return a && plan.names[a.user_id];
+}
 
 // Primer lunes que hace falta leer para el horario habitual (12 semanas, como en Inicio).
 export const historyFrom = (date: string, today: string) => addDays(mondayOf(date < today ? date : today), -84);
