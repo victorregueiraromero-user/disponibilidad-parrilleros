@@ -1,8 +1,8 @@
 // Disponibilidad de todos los miembros en una semana (solo la ve quien organiza).
 import {z} from "zod";
-import {edgeTime, slotsToRanges} from "./week";
+import {edgeTime, savedSlots, SLOTS_PER_DAY, slotsToRanges} from "./week";
 
-export const teamRow = z.object({user_id: z.uuid(), slots: z.array(z.number().int().min(0).max(195))});
+export const teamRow = z.object({user_id: z.uuid(), slots: savedSlots});
 export type Person = {id: string; name: string; slots: number[]};
 
 // Solo miembros aceptados, por nombre; quien no cargó nada queda con slots vacíos.
@@ -14,15 +14,15 @@ export function teamWeek(profiles: {id: string; name: string}[], memberIds: stri
     .sort((a, b) => a.name.localeCompare(b.name, "es"));
 }
 
-// Franjas para revisar quién puede. Bordes de bloque: 0 = 8:00, 8 = 12:00, 16 = 16:00, 28 = 22:00.
+// Franjas para revisar quién puede. Bordes de bloque: 0 = 8:00, 8 = 12:00, 16 = 16:00, 32 = 24:00.
 export const BANDS = [
   {name: "Mañana", from: 0, to: 8},
   {name: "Tarde", from: 8, to: 16},
-  {name: "Noche", from: 16, to: 28},
+  {name: "Noche", from: 16, to: SLOTS_PER_DAY},
 ] as const;
 export type Band = {name: string; from: number; to: number};
 
-// Las horas de una persona dentro de la franja de un día ("17:00 a 22:00"); vacío si no puede.
+// Las horas de una persona dentro de la franja de un día ("17:00 a 24:00"); vacío si no puede.
 export function bandHours(slots: number[], day: number, band: Pick<Band, "from" | "to">): string[] {
   return slotsToRanges(slots).filter(r => r.day === day)
     .map(r => ({from: Math.max(r.from, band.from), to: Math.min(r.to, band.to)}))

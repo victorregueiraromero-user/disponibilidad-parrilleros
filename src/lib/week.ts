@@ -1,11 +1,29 @@
-// Semana de lunes a domingo, en bloques de 30 minutos de 8:00 a 22:00.
-// Cada bloque se guarda como un número: día * 28 + bloque (0 = lunes 8:00, 195 = domingo 21:30).
-// La migración de supabase/migrations usa la misma codificación y la misma zona horaria.
+// Semana de lunes a domingo, en bloques de 30 minutos de 8:00 a 24:00.
+// En la app cada bloque es un número: día * 32 + bloque (0 = lunes 8:00, 223 = domingo 23:30).
+// En la base los números son otros (ver savedSlots). La zona horaria es la misma que en supabase/migrations.
+import {z} from "zod";
 
 export const TIME_ZONE = "America/Mexico_City";
-export const SLOTS_PER_DAY = 28;
+export const SLOTS_PER_DAY = 32;
 
-// from y to son bordes de bloque: 0 = 8:00, 28 = 22:00. to no se incluye.
+// El día terminaba a las 22:00 (28 bloques). Para no cambiar lo ya guardado, la base conserva esos números
+// (día * 28 + bloque, de 0 a 195) y los bloques de 22:00 a 24:00 van aparte: 196 + día * 4 + bloque.
+const EARLY = 28, LATE = SLOTS_PER_DAY - EARLY, LATE_START = 7 * EARLY;
+
+export function toSaved(slot: number): number {
+  const day = Math.floor(slot / SLOTS_PER_DAY), at = slot % SLOTS_PER_DAY;
+  return at < EARLY ? day * EARLY + at : LATE_START + day * LATE + at - EARLY;
+}
+
+export function fromSaved(n: number): number {
+  const late = n - LATE_START;
+  return late < 0 ? Math.floor(n / EARLY) * SLOTS_PER_DAY + n % EARLY : Math.floor(late / LATE) * SLOTS_PER_DAY + EARLY + late % LATE;
+}
+
+// Los horarios como vienen de la base, ya convertidos a los números de la app.
+export const savedSlots = z.array(z.number().int().min(0).max(7 * SLOTS_PER_DAY - 1)).transform(a => a.map(fromSaved).sort((x, y) => x - y));
+
+// from y to son bordes de bloque: 0 = 8:00, 32 = 24:00. to no se incluye.
 export type Range = {day: number; from: number; to: number};
 
 export function rangeToSlots({day, from, to}: Range): number[] {
@@ -60,7 +78,7 @@ export function weekLabel(monday: string): string {
 
 export const DAYS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
 
-// Borde de bloque a hora: 0 = "8:00", 17 = "16:30", 28 = "22:00".
+// Borde de bloque a hora: 0 = "8:00", 17 = "16:30", 32 = "24:00".
 export function edgeTime(edge: number): string {
   const minutes = 8 * 60 + edge * 30;
   return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;

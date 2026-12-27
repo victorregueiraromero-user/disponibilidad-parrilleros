@@ -2,10 +2,10 @@
 import {z} from "zod";
 import {peopleNeeded, type Course} from "./courses";
 import {bandHours} from "./team";
-import {addDays, habitual, mondayOf, SLOTS_PER_DAY} from "./week";
+import {addDays, habitual, mondayOf, savedSlots, SLOTS_PER_DAY} from "./week";
 
 export const assignmentRow = z.object({course_id: z.uuid(), user_id: z.uuid(), role_id: z.uuid()});
-export const weekSlotsRow = z.object({user_id: z.uuid(), week_start: z.iso.date(), slots: z.array(z.number().int().min(0).max(195))});
+export const weekSlotsRow = z.object({user_id: z.uuid(), week_start: z.iso.date(), slots: savedSlots});
 export type Assignment = z.infer<typeof assignmentRow>;
 export type WeekSlots = z.infer<typeof weekSlotsRow>;
 
