@@ -32,15 +32,15 @@ describe("cursos", () => {
     expect(courseWhen(row("a", "2027-02-07"))).toBe("Dom 7 feb, 10:00 a 14:00");
   });
 
-  it("al mover el inicio conserva la duración, hasta las 22:00", () => {
+  it("al mover el inicio conserva la duración, hasta las 24:00", () => {
     expect(moveStart(4, 12, 8)).toBe(16);
-    expect(moveStart(4, 12, 27)).toBe(28);
+    expect(moveStart(4, 12, 27)).toBe(32);
   });
 
   it("no acepta nombre o lugar vacíos, fechas inválidas ni un final antes del inicio", () => {
     const ok = {name: " Parrilla ", place: "Centro", date: "2027-01-09", from_edge: 4, to_edge: 12};
     expect(courseInput.parse(ok).name).toBe("Parrilla");
-    for (const bad of [{name: "  "}, {place: ""}, {name: "a".repeat(61)}, {place: "a".repeat(81)}, {date: ""}, {date: "2027-02-30"}, {to_edge: 4}, {to_edge: 29}])
+    for (const bad of [{name: "  "}, {place: ""}, {name: "a".repeat(61)}, {place: "a".repeat(81)}, {date: ""}, {date: "2027-02-30"}, {to_edge: 4}, {to_edge: 33}])
       expect(courseInput.safeParse({...ok, ...bad}).success).toBe(false);
   });
 });

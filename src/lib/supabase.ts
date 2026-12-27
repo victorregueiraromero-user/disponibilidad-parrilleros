@@ -5,7 +5,7 @@ import {idRow, nameSchema, pendingRequests, people, profileRow, requestRow, type
 import {assignmentRow, historyFrom, weekSlotsRow, type Assignment, type Plan, type WeekSlots} from "./assign";
 import {courseInput, courseRow, coursesWithNeeds, myCourses, needRow, type Course, type CourseInput, type MyCourse} from "./courses";
 import {memberRoleRow, roleName, roleRow, rolesWithPeople, type Role} from "./roles";
-import {mondayOf, today} from "./week";
+import {mondayOf, savedSlots, today, toSaved} from "./week";
 
 const env = z.object({
   VITE_SUPABASE_URL: z.url(),
@@ -65,7 +65,7 @@ export async function rejectRequest(id: string) {
   if (error) throw error;
 }
 
-const weekRow = z.object({slots: z.array(z.number().int().min(0).max(195))});
+const weekRow = z.object({slots: savedSlots});
 
 export async function loadWeek(userId: string, monday: string): Promise<number[]> {
   const {data, error} = await supabase.from("availability").select("slots").eq("user_id", userId).eq("week_start", monday).maybeSingle();
@@ -85,7 +85,7 @@ export async function loadHistory(userId: string, monday: string): Promise<{week
 
 // La base solo acepta la semana en curso y la próxima, y solo de miembros aceptados (RLS).
 export async function saveWeek(userId: string, monday: string, slots: number[]) {
-  const {error} = await supabase.from("availability").upsert({user_id: userId, week_start: monday, slots});
+  const {error} = await supabase.from("availability").upsert({user_id: userId, week_start: monday, slots: slots.map(toSaved)});
   if (error) throw error;
 }
 

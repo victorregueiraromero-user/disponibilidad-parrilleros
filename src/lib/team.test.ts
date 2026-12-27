@@ -14,11 +14,11 @@ describe("disponibilidad de todos", () => {
 
   it("da las horas de cada persona dentro de la mañana, la tarde y la noche", () => {
     const [manana, tarde, noche] = BANDS;
-    // Martes (día 1): de 11:00 a 13:00 y de 17:00 a 22:00.
-    const slots = [...Array.from({length: 4}, (_, i) => 28 + 6 + i), ...Array.from({length: 10}, (_, i) => 28 + 18 + i)];
+    // Martes (día 1): de 11:00 a 13:00 y de 17:00 a 24:00.
+    const slots = [...Array.from({length: 4}, (_, i) => 32 + 6 + i), ...Array.from({length: 14}, (_, i) => 32 + 18 + i)];
     expect(bandHours(slots, 1, manana)).toEqual(["11:00 a 12:00"]);
     expect(bandHours(slots, 1, tarde)).toEqual(["12:00 a 13:00"]);
-    expect(bandHours(slots, 1, noche)).toEqual(["17:00 a 22:00"]);
+    expect(bandHours(slots, 1, noche)).toEqual(["17:00 a 24:00"]);
     expect(bandHours(slots, 2, noche)).toEqual([]);
   });
 
