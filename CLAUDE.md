@@ -11,6 +11,7 @@ App para que cada persona de los cursos de parrilleros registre qué días y hor
 
 - Vite + React + TypeScript + Tailwind 4 (`@theme` con la paleta carbón, verde y rojo SMP).
 - vitest para las pruebas y zod para validar los datos que entran y salen de Supabase.
+- Los permisos de la base se prueban con `@electric-sql/pglite` (Postgres en memoria) sobre las migraciones reales, sin tocar Supabase (`src/lib/courses-db.test.ts`).
 - Las versiones de las dependencias se verifican con `npm view <paquete> version` antes de escribirlas. No se adivinan.
 
 ## Datos: Supabase (plan Free)
