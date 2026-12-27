@@ -3,7 +3,7 @@ import {z} from "zod";
 import {teamRow, teamWeek, type Person} from "./team";
 import {idRow, nameSchema, pendingRequests, people, profileRow, requestRow, type Access, type Person as Member, type Request} from "./access";
 import {assignmentRow, historyFrom, weekSlotsRow, type Assignment, type Plan, type WeekSlots} from "./assign";
-import {courseInput, courseRow, coursesWithNeeds, needRow, type Course, type CourseInput} from "./courses";
+import {courseInput, courseRow, coursesWithNeeds, myCourses, needRow, type Course, type CourseInput, type MyCourse} from "./courses";
 import {memberRoleRow, roleName, roleRow, rolesWithPeople, type Role} from "./roles";
 import {mondayOf, today} from "./week";
 
@@ -242,4 +242,15 @@ export async function assign(row: Assignment): Promise<boolean> {
 export async function unassign(courseId: string, userId: string) {
   const {error} = await supabase.from("assignments").delete().eq("course_id", courseId).eq("user_id", userId);
   if (error) throw error;
+}
+
+// Los próximos cursos de quien entró. Se filtra por persona porque quien organiza lee las asignaciones de todos.
+export async function loadMyCourses(userId: string): Promise<MyCourse[]> {
+  const [courses, mine, roles] = await Promise.all([
+    readAll((a, b) => supabase.from("courses").select("id, name, place, date, from_edge, to_edge").gte("date", today()).order("id").range(a, b)),
+    readAll((a, b) => supabase.from("assignments").select("course_id, user_id, role_id").eq("user_id", userId).order("course_id").range(a, b)),
+    supabase.from("roles").select("id, name"),
+  ]);
+  if (roles.error) throw roles.error;
+  return myCourses(courseRow.array().parse(courses), assignmentRow.array().parse(mine), roleRow.array().parse(roles.data));
 }
