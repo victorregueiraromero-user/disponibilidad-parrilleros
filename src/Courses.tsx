@@ -1,37 +1,43 @@
-// Quien organiza ve los cursos y el detalle de cada uno.
+// Quien organiza ve los cursos y arma el equipo de cada uno.
 import {useEffect, useState} from "react";
 import {Link, useNavigate, useParams} from "react-router";
+import {courseAlerts, missing, type Plan} from "./lib/assign";
 import {courseWhen, peopleNeeded, splitCourses, type Course} from "./lib/courses";
-import {deleteCourse, loadCourses} from "./lib/supabase";
+import {Staff} from "./Staff";
+import {deleteCourse, loadPlan} from "./lib/supabase";
 import {today} from "./lib/week";
 import {primary, quiet, secondary} from "./ui";
 
 const link = "inline-flex items-center justify-center";
 const people = (n: number) => n === 1 ? "1 persona" : `${n} personas`;
 
-export function useCourses() {
-  const [data, setData] = useState<Awaited<ReturnType<typeof loadCourses>> | "error">();
+// load tiene que ser siempre la misma función.
+export function useData<T>(load: () => Promise<T>) {
+  const [data, setData] = useState<T | "error">();
   useEffect(() => {
     let live = true;
-    loadCourses().then(d => live && setData(d), () => live && setData("error"));
+    load().then(d => live && setData(d), () => live && setData("error"));
     return () => { live = false };
-  }, []);
-  return data;
+  }, [load]);
+  return [data, setData] as const;
 }
 
-function Card({course}: {course: Course}) {
+function Card({plan, course}: {plan: Plan; course: Course}) {
+  const upcoming = course.date >= today(), left = missing(plan, course), alerts = courseAlerts(plan, course, today());
   return (
     <li>
       <Link to={`/cursos/${course.id}`} className="grid gap-1 rounded-2xl bg-soft p-4 transition duration-150 hover:bg-raise active:scale-[.98]">
         <h3 className="font-display text-2xl font-extrabold leading-tight wrap-anywhere">{course.name}</h3>
         <span>{courseWhen(course)}</span>
         <span className="text-sm text-mut wrap-anywhere">{course.place}, {people(peopleNeeded(course.needs))}</span>
+        {upcoming && left > 0 && <span className="text-sm font-semibold">{left === 1 ? "Falta 1" : `Faltan ${left}`}</span>}
+        {alerts.length > 0 && <span className="text-sm font-semibold text-flame">{alerts.join(", ")}</span>}
       </Link>
     </li>);
 }
 
 export function Courses() {
-  const data = useCourses();
+  const [data] = useData(loadPlan);
   const [showPast, setShowPast] = useState(false);
   const {next, past} = splitCourses(data && data !== "error" ? data.courses : [], today());
   return (
@@ -43,19 +49,19 @@ export function Courses() {
       {data === undefined && <p className="text-mut">Cargando…</p>}
       {data === "error" && <p role="alert" className="text-flame">No se pudo cargar. Recarga la página.</p>}
       {data && data !== "error" && <>
-        {next.length ? <ul className="grid gap-3">{next.map(c => <Card key={c.id} course={c} />)}</ul> : <p className="text-mut">No hay cursos próximos.</p>}
+        {next.length ? <ul className="grid gap-3">{next.map(c => <Card plan={data} key={c.id} course={c} />)}</ul> : <p className="text-mut">No hay cursos próximos.</p>}
         {past.length > 0 && (
           <button type="button" aria-expanded={showPast} className={`${quiet} justify-self-center`} onClick={() => setShowPast(!showPast)}>
             {showPast ? "Ocultar anteriores" : "Ver anteriores"}
           </button>)}
-        {showPast && <ul className="grid gap-3" aria-label="Anteriores">{past.map(c => <Card key={c.id} course={c} />)}</ul>}
+        {showPast && <ul className="grid gap-3" aria-label="Anteriores">{past.map(c => <Card plan={data} key={c.id} course={c} />)}</ul>}
       </>}
     </div>);
 }
 
 export function CoursePage() {
   const {id} = useParams();
-  const data = useCourses();
+  const [data, setData] = useData(loadPlan);
   const navigate = useNavigate();
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -87,12 +93,8 @@ export function CoursePage() {
         <p>{courseWhen(course)}</p>
         <p className="text-mut wrap-anywhere">{course.place}</p>
       </div>
-      <ul className="divide-y divide-raise rounded-2xl bg-soft px-4">
-        {course.needs.map(n => (
-          <li key={n.roleId} className="flex min-h-14 items-center justify-between gap-3 py-2">
-            <span className="min-w-0 wrap-anywhere">{n.role}</span>
-            <span className="shrink-0 text-mut">{people(n.count)}</span>
-          </li>))}
+      <ul className="grid gap-3">
+        {course.needs.map(n => <Staff key={n.roleId} plan={data} course={course} need={n} onPlan={setData} />)}
       </ul>
       <Link to={`/cursos/${course.id}/editar`} className={`${secondary} ${link}`}>Editar curso</Link>
       <button type="button" className={`${quiet} justify-self-center`} disabled={busy} onClick={remove}>

@@ -20,10 +20,10 @@ export const BANDS = [
   {name: "Tarde", from: 8, to: 16},
   {name: "Noche", from: 16, to: 28},
 ] as const;
-export type Band = (typeof BANDS)[number];
+export type Band = {name: string; from: number; to: number};
 
 // Las horas de una persona dentro de la franja de un día ("17:00 a 22:00"); vacío si no puede.
-export function bandHours(slots: number[], day: number, band: Band): string[] {
+export function bandHours(slots: number[], day: number, band: Pick<Band, "from" | "to">): string[] {
   return slotsToRanges(slots).filter(r => r.day === day)
     .map(r => ({from: Math.max(r.from, band.from), to: Math.min(r.to, band.to)}))
     .filter(r => r.from < r.to).map(r => `${edgeTime(r.from)} a ${edgeTime(r.to)}`);

@@ -2,8 +2,10 @@ import {createClient} from "@supabase/supabase-js";
 import {z} from "zod";
 import {teamRow, teamWeek, type Person} from "./team";
 import {idRow, nameSchema, pendingRequests, people, profileRow, requestRow, type Access, type Person as Member, type Request} from "./access";
+import {assignmentRow, historyFrom, weekSlotsRow, type Assignment, type Plan, type WeekSlots} from "./assign";
 import {courseInput, courseRow, coursesWithNeeds, needRow, type Course, type CourseInput} from "./courses";
 import {memberRoleRow, roleName, roleRow, rolesWithPeople, type Role} from "./roles";
+import {mondayOf, today} from "./week";
 
 const env = z.object({
   VITE_SUPABASE_URL: z.url(),
@@ -155,16 +157,28 @@ export async function setMemberRole(userId: string, roleId: string, on: boolean)
   if (error) throw error;
 }
 
+// Supabase devuelve como mucho 1000 filas por consulta, sin avisar que hay más: se pide por partes hasta el final.
+async function readAll(page: (from: number, to: number) => PromiseLike<{data: unknown[] | null; error: unknown}>): Promise<unknown[]> {
+  const rows: unknown[] = [];
+  for (;;) {
+    const {data, error} = await page(rows.length, rows.length + 999);
+    if (error) throw error;
+    if (!data?.length) return rows;
+    rows.push(...data);
+    if (data.length < 1000) return rows;
+  }
+}
+
 // Todos los cursos con lo que pide cada uno, y los puestos que existen. Solo para quien organiza (RLS).
 export async function loadCourses(): Promise<{courses: Course[]; roles: {id: string; name: string}[]}> {
   const [courses, needs, roles] = await Promise.all([
-    supabase.from("courses").select("id, name, place, date, from_edge, to_edge"),
-    supabase.from("course_needs").select("course_id, role_id, count"),
+    readAll((a, b) => supabase.from("courses").select("id, name, place, date, from_edge, to_edge").order("id").range(a, b)),
+    readAll((a, b) => supabase.from("course_needs").select("course_id, role_id, count").order("course_id").order("role_id").range(a, b)),
     supabase.from("roles").select("id, name").order("name"),
   ]);
-  for (const r of [courses, needs, roles]) if (r.error) throw r.error;
+  if (roles.error) throw roles.error;
   const list = roleRow.array().parse(roles.data);
-  return {roles: list, courses: coursesWithNeeds(courseRow.array().parse(courses.data), needRow.array().parse(needs.data), list)};
+  return {roles: list, courses: coursesWithNeeds(courseRow.array().parse(courses), needRow.array().parse(needs), list)};
 }
 
 // Crea o cambia un curso; counts es cuántas personas por puesto (0: no lo pide). Se puede reintentar con el mismo id.
@@ -189,5 +203,43 @@ export async function saveCourse(id: string, input: CourseInput, counts: Record<
 // Borra también lo que pide y sus asignaciones.
 export async function deleteCourse(id: string) {
   const {error} = await supabase.from("courses").delete().eq("id", id);
+  if (error) throw error;
+}
+
+const loadSlots = async (from: string, to: string, ids?: string[]): Promise<WeekSlots[]> => weekSlotsRow.array().parse(await readAll((a, b) => {
+  const rows = supabase.from("availability").select("user_id, week_start, slots").gte("week_start", from).lte("week_start", to);
+  return (ids ? rows.in("user_id", ids) : rows).order("user_id").order("week_start").range(a, b);
+}));
+
+// Los cursos con quién va a cada uno y lo necesario para los avisos. Solo para quien organiza (RLS).
+export async function loadPlan(): Promise<Plan> {
+  const [{courses}, assignments, weeks, profiles] = await Promise.all([
+    loadCourses(),
+    readAll((a, b) => supabase.from("assignments").select("course_id, user_id, role_id").order("course_id").order("user_id").range(a, b)),
+    loadSlots(mondayOf(today()), "9999-12-31"),
+    supabase.from("profiles").select("id, name"),
+  ]);
+  if (profiles.error) throw profiles.error;
+  return {courses, assignments: assignmentRow.array().parse(assignments), weeks,
+    names: Object.fromEntries(requestRow.array().parse(profiles.data).map(p => [p.id, p.name]))};
+}
+
+// Quienes saben hacer un puesto, con los horarios que hacen falta para saber si pueden en esa fecha.
+export async function loadAble(roleId: string, date: string): Promise<{able: string[]; weeks: WeekSlots[]}> {
+  const {data, error} = await supabase.from("member_roles").select("user_id").eq("role_id", roleId);
+  if (error) throw error;
+  const able = idRow.array().parse(data).map(m => m.user_id);
+  return {able, weeks: able.length ? await loadSlots(historyFrom(date, today()), mondayOf(date), able) : []};
+}
+
+// false si ya va a este curso (23505), o si el puesto, el curso o la persona ya no están (23503).
+export async function assign(row: Assignment): Promise<boolean> {
+  const {error} = await supabase.from("assignments").insert(row);
+  if (error && error.code !== "23505" && error.code !== "23503") throw error;
+  return !error;
+}
+
+export async function unassign(courseId: string, userId: string) {
+  const {error} = await supabase.from("assignments").delete().eq("course_id", courseId).eq("user_id", userId);
   if (error) throw error;
 }

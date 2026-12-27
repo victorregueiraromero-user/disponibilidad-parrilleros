@@ -2,8 +2,10 @@
 import {useEffect, useState} from "react";
 import {Link, useLocation} from "react-router";
 import type {Access} from "./lib/access";
-import {loadRequests} from "./lib/supabase";
+import {coursesToReview} from "./lib/assign";
+import {loadPlan, loadRequests} from "./lib/supabase";
 import {tabsFor, type Icon} from "./lib/tabs";
+import {today} from "./lib/week";
 
 const ICONS: Record<Icon, string> = {
   home: "M3 11l9-7 9 7M5 10v10h14V10",
@@ -15,12 +17,13 @@ const ICONS: Record<Icon, string> = {
 export function TabBar({access}: {access: Access}) {
   const {pathname} = useLocation();
   const tabs = tabsFor(access.organizer, pathname);
-  // Se vuelve a contar al cambiar de pantalla, así baja después de aceptar o rechazar.
-  const [pending, setPending] = useState(0);
+  // Se vuelve a contar al cambiar de pantalla, así baja después de resolver algo.
+  const [pending, setPending] = useState<Partial<Record<Icon, number>>>({});
   useEffect(() => {
     if (!access.organizer) return;
     let live = true;
-    loadRequests().then(r => live && setPending(r.length), () => {});
+    loadRequests().then(r => live && setPending(p => ({...p, admin: r.length})), () => {});
+    loadPlan().then(p => live && setPending(n => ({...n, courses: coursesToReview(p, today())})), () => {});
     return () => { live = false };
   }, [access.organizer, pathname]);
 
@@ -31,16 +34,16 @@ export function TabBar({access}: {access: Access}) {
     <nav aria-label="Secciones" className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-[#232120] pb-[env(safe-area-inset-bottom)]">
       <ul className="mx-auto grid max-w-xl grid-cols-4 gap-1 px-2 pt-1.5 pb-2">
         {tabs.map(t => {
-          const badge = t.icon === "admin" && pending > 0;
+          const count = pending[t.icon] ?? 0;
           return (
             <li key={t.to}>
               <Link to={t.to} aria-current={t.current ? "page" : undefined}
                 className={`relative flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-xs transition duration-150 active:scale-95 ${t.current ? "font-bold text-ink" : "font-medium text-mut hover:text-ink"}`}>
                 <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={t.current ? 2.4 : 2} strokeLinecap="round" strokeLinejoin="round"><path d={ICONS[t.icon]} /></svg>
                 {t.label}
-                {badge && <>
-                  <span aria-hidden="true" className="absolute top-1 left-[58%] grid h-[18px] min-w-[18px] place-items-center rounded-full bg-acc px-1 text-[11px] font-bold text-white">{pending}</span>
-                  <span className="sr-only">, {pending} por revisar</span>
+                {count > 0 && <>
+                  <span aria-hidden="true" className="absolute top-1 left-[58%] grid h-[18px] min-w-[18px] place-items-center rounded-full bg-acc px-1 text-[11px] font-bold text-white">{count}</span>
+                  <span className="sr-only">, {count} por revisar</span>
                 </>}
               </Link>
             </li>);
