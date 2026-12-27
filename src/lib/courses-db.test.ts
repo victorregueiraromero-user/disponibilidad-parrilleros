@@ -1,0 +1,157 @@
+// Permisos y reglas de los cursos, contra un Postgres en memoria con las migraciones reales de supabase/migrations.
+import {readdirSync, readFileSync} from "node:fs";
+import {PGlite} from "@electric-sql/pglite";
+import {afterAll, beforeAll, beforeEach, describe, expect, test} from "vitest";
+
+const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const OWNER = id(1), ADMIN = id(2), ANA = id(3), BETO = id(4), PENDING = id(5);
+const COOK = id(11), HELPER = id(12), UNUSED = id(13);
+const BASIC = id(21), SMOKED = id(22);
+const TABLES = ["roles", "member_roles", "courses", "course_needs", "assignments"];
+const DENIED = /permission denied/, RLS = /row-level security/;
+
+const db = new PGlite();
+
+beforeAll(async () => {
+  // Lo que Supabase ya trae: los roles, auth.users, auth.uid() y permisos abiertos por defecto en public.
+  await db.exec(`
+    create role anon; create role authenticated;
+    create schema auth;
+    create table auth.users (id uuid primary key);
+    create function auth.uid() returns uuid language sql stable
+      as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+    grant usage on schema auth, public to anon, authenticated;
+    alter default privileges in schema public grant all on tables to anon, authenticated;
+    alter default privileges in schema public grant all on functions to anon, authenticated;`);
+  const dir = new URL("../../supabase/migrations/", import.meta.url);
+  for (const f of readdirSync(dir).sort()) await db.exec(readFileSync(new URL(f, dir), "utf8"));
+  await db.exec(`
+    insert into auth.users values ('${OWNER}'), ('${ADMIN}'), ('${ANA}'), ('${BETO}'), ('${PENDING}');
+    insert into profiles values ('${OWNER}', 'Dueño'), ('${ADMIN}', 'Admin'), ('${ANA}', 'Ana'), ('${BETO}', 'Beto'), ('${PENDING}', 'Pendiente');
+    insert into members values ('${OWNER}'), ('${ADMIN}'), ('${ANA}'), ('${BETO}');
+    insert into organizers values ('${OWNER}'), ('${ADMIN}');
+    insert into owners values ('${OWNER}');
+    insert into roles values ('${COOK}', 'Instructor'), ('${HELPER}', 'Ayudante'), ('${UNUSED}', 'Sin usar');
+    insert into member_roles values ('${ANA}', '${COOK}'), ('${BETO}', '${HELPER}');
+    insert into courses values ('${BASIC}', 'Parrilla básica', 'Centro', '2027-01-09', 4, 12), ('${SMOKED}', 'Ahumados', 'Norte', '2027-02-07', 2, 14);
+    insert into course_needs values ('${BASIC}', '${COOK}', 1), ('${BASIC}', '${HELPER}', 2), ('${SMOKED}', '${HELPER}', 1);
+    insert into assignments values ('${BASIC}', '${ANA}', '${COOK}'), ('${SMOKED}', '${BETO}', '${HELPER}');`);
+}, 30_000);
+afterAll(() => db.close());
+
+// Cada consulta corre como esa persona (null: sin entrar) y se deshace al final.
+async function as(user: string | null, ...queries: string[]) {
+  await db.exec("begin");
+  try {
+    await db.exec(`select set_config('request.jwt.claim.sub', '${user ?? ""}', true); set local role ${user ? "authenticated" : "anon"};`);
+    let last;
+    for (const q of queries) last = await db.query<Record<string, unknown>>(q);
+    return {rows: last!.rows, changed: last!.affectedRows ?? 0};
+  } finally {
+    await db.exec("rollback");
+  }
+}
+const ids = async (user: string, sql: string) => (await as(user, sql)).rows.map(r => Object.values(r)[0]).sort();
+
+const INSERTS: Record<string, string> = {
+  roles: `insert into roles (name) values ('Parrillero')`,
+  member_roles: `insert into member_roles values ('${ANA}', '${HELPER}')`,
+  courses: `insert into courses (name, place, date, from_edge, to_edge) values ('Cortes', 'Centro', '2027-03-06', 0, 28)`,
+  course_needs: `insert into course_needs values ('${SMOKED}', '${COOK}', 1)`,
+  assignments: `insert into assignments values ('${BASIC}', '${BETO}', '${HELPER}')`,
+};
+const UPDATES = [`update roles set name = name || '!'`, `update courses set to_edge = 28`, `update course_needs set count = 5`];
+const DELETES = [`delete from assignments`, `delete from member_roles`, `delete from courses`];
+
+test("las 5 tablas tienen RLS", async () => {
+  const {rows} = await db.query<{relname: string}>(
+    `select relname from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and relrowsecurity`);
+  expect(rows.map(r => r.relname)).toEqual(expect.arrayContaining(TABLES));
+});
+
+describe("sin entrar", () => {
+  test.each(TABLES)("no lee ni escribe %s", async t => {
+    await expect(as(null, `select * from ${t}`)).rejects.toThrow(DENIED);
+    await expect(as(null, INSERTS[t])).rejects.toThrow(DENIED);
+    await expect(as(null, `delete from ${t}`)).rejects.toThrow(DENIED);
+  });
+});
+
+describe("solicitud pendiente", () => {
+  test.each(TABLES)("no ve nada en %s ni escribe", async t => {
+    expect((await as(PENDING, `select * from ${t}`)).rows).toEqual([]);
+    await expect(as(PENDING, INSERTS[t])).rejects.toThrow(RLS);
+  });
+});
+
+describe("participante", () => {
+  test("ve solo los cursos a los que va", async () => {
+    expect(await ids(ANA, "select id from courses")).toEqual([BASIC]);
+    expect(await ids(BETO, "select id from courses")).toEqual([SMOKED]);
+  });
+  test("ve solo sus asignaciones y los puestos que sabe hacer", async () => {
+    expect(await ids(ANA, "select user_id from assignments")).toEqual([ANA]);
+    expect(await ids(ANA, "select user_id from member_roles")).toEqual([ANA]);
+  });
+  test("ve los nombres de los puestos, pero no lo que pide cada curso", async () => {
+    expect(await ids(ANA, "select name from roles")).toEqual(["Ayudante", "Instructor", "Sin usar"]);
+    expect((await as(ANA, "select * from course_needs")).rows).toEqual([]);
+  });
+  test.each(TABLES)("no agrega nada en %s", async t => {
+    await expect(as(BETO, INSERTS[t])).rejects.toThrow(RLS);
+  });
+  test.each([...UPDATES, ...DELETES])("no cambia nada: %s", async q => {
+    expect((await as(ANA, q)).changed).toBe(0);
+  });
+});
+
+describe.each([["admin", ADMIN], ["dueño", OWNER]])("%s", (_name, user) => {
+  test.each([["roles", 3], ["member_roles", 2], ["courses", 2], ["course_needs", 3], ["assignments", 2]])("ve todo %s", async (t, n) => {
+    expect((await as(user, `select * from ${t}`)).rows).toHaveLength(n);
+  });
+  test.each(TABLES)("agrega en %s", async t => {
+    expect((await as(user, INSERTS[t])).changed).toBe(1);
+  });
+  test.each([...UPDATES, ...DELETES])("puede: %s", async q => {
+    expect((await as(user, q)).changed).toBeGreaterThan(0);
+  });
+});
+
+describe("reglas de los datos", () => {
+  const course = (from: number, to: number, name = "x") =>
+    as(ADMIN, `insert into courses (name, place, date, from_edge, to_edge) values ('${name}', 'x', '2027-01-09', ${from}, ${to})`);
+
+  test("el curso cabe entre 8:00 y 22:00 y empieza antes de terminar", async () => {
+    expect((await course(0, 28)).changed).toBe(1);
+    for (const [from, to] of [[-1, 4], [20, 29], [8, 8], [9, 8]]) await expect(course(from, to)).rejects.toThrow(/check constraint/);
+    await expect(course(0, 4, "")).rejects.toThrow(/check constraint/);
+  });
+  test("no se repite el nombre de un puesto ni se piden cero personas", async () => {
+    await expect(as(ADMIN, `insert into roles (name) values ('Ayudante')`)).rejects.toThrow(/duplicate key/);
+    await expect(as(ADMIN, `update course_needs set count = 0`)).rejects.toThrow(/check constraint/);
+  });
+  test("una persona cubre un solo puesto por curso", async () => {
+    await expect(as(ADMIN, `insert into assignments values ('${BASIC}', '${ANA}', '${HELPER}')`)).rejects.toThrow(/duplicate key/);
+  });
+  test("solo se asigna a miembros y a puestos que el curso pide", async () => {
+    await expect(as(ADMIN, `insert into assignments values ('${BASIC}', '${PENDING}', '${HELPER}')`)).rejects.toThrow(/foreign key/);
+    await expect(as(ADMIN, `insert into assignments values ('${SMOKED}', '${ANA}', '${COOK}')`)).rejects.toThrow(/foreign key/);
+  });
+  test("un puesto con gente asignada no se quita del curso; sin gente, sí", async () => {
+    await expect(as(ADMIN, `delete from course_needs where course_id = '${BASIC}' and role_id = '${COOK}'`)).rejects.toThrow(/foreign key/);
+    expect((await as(ADMIN, `delete from course_needs where course_id = '${BASIC}' and role_id = '${HELPER}'`)).changed).toBe(1);
+  });
+  test("un puesto usado en un curso no se borra; uno sin usar, sí", async () => {
+    await expect(as(ADMIN, `delete from roles where id = '${COOK}'`)).rejects.toThrow(/foreign key/);
+    expect((await as(ADMIN, `delete from roles where id = '${UNUSED}'`)).changed).toBe(1);
+  });
+  test("borrar un curso borra lo que pide y sus asignaciones, y nada de los demás", async () => {
+    const left = (t: string) => as(ADMIN, `delete from courses where id = '${BASIC}'`, `select distinct course_id from ${t}`);
+    expect((await left("course_needs")).rows).toEqual([{course_id: SMOKED}]);
+    expect((await left("assignments")).rows).toEqual([{course_id: SMOKED}]);
+  });
+  test("quien deja de ser miembro sale de sus cursos", async () => {
+    const {rows} = await as(ADMIN, `delete from members where user_id = '${ANA}'`, "select user_id from assignments");
+    expect(rows).toEqual([{user_id: BETO}]);
+  });
+});
