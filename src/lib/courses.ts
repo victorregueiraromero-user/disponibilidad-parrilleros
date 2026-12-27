@@ -29,6 +29,17 @@ export function coursesWithNeeds(courses: Row[], needs: z.infer<typeof needRow>[
     .sort((a, b) => a.date.localeCompare(b.date) || a.from_edge - b.from_edge);
 }
 
+export type MyCourse = Row & {role: string};
+
+// Los cursos a los que va una persona, con su puesto, por fecha y hora. Quien organiza puede leer todos los cursos,
+// por eso se cruzan con sus asignaciones.
+export function myCourses(courses: Row[], mine: {course_id: string; role_id: string}[], roles: {id: string; name: string}[]): MyCourse[] {
+  return courses.flatMap(c => {
+    const a = mine.find(m => m.course_id === c.id);
+    return a ? [{...c, role: roles.find(r => r.id === a.role_id)?.name ?? ""}] : [];
+  }).sort((a, b) => a.date.localeCompare(b.date) || a.from_edge - b.from_edge);
+}
+
 // El curso de hoy sigue entre los próximos hasta que termina el día. Los anteriores, del más reciente al más viejo.
 export const splitCourses = (courses: Course[], today: string) => ({
   next: courses.filter(c => c.date >= today),
