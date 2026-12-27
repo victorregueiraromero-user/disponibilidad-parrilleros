@@ -1,9 +1,9 @@
 // Crear o editar un curso: nombre, lugar, fecha, horario y cuántas personas de cada puesto.
 import {useState, type FormEvent} from "react";
 import {Link, useNavigate, useParams} from "react-router";
-import {useCourses} from "./Courses";
+import {useData} from "./Courses";
 import {courseInput, moveStart, type Course} from "./lib/courses";
-import {saveCourse} from "./lib/supabase";
+import {loadCourses, saveCourse} from "./lib/supabase";
 import {edgeTime, today} from "./lib/week";
 import {field, onCard, primary} from "./ui";
 
@@ -11,7 +11,7 @@ const edges = (from: number, to: number) => Array.from({length: to - from + 1}, 
 
 export function CourseForm() {
   const {id} = useParams();
-  const data = useCourses();
+  const [data] = useData(loadCourses);
   if (data === undefined) return <p className="text-mut">Cargando…</p>;
   if (data === "error") return <p role="alert" className="text-flame">No se pudo cargar. Recarga la página.</p>;
   const course = data.courses.find(c => c.id === id);
