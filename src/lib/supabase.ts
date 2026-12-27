@@ -2,6 +2,7 @@ import {createClient} from "@supabase/supabase-js";
 import {z} from "zod";
 import {teamRow, teamWeek, type Person} from "./team";
 import {idRow, nameSchema, pendingRequests, people, profileRow, requestRow, type Access, type Person as Member, type Request} from "./access";
+import {memberRoleRow, roleName, roleRow, rolesWithPeople, type Role} from "./roles";
 
 const env = z.object({
   VITE_SUPABASE_URL: z.url(),
@@ -112,5 +113,43 @@ export async function setAdmin(id: string, admin: boolean) {
   const {error} = admin
     ? await supabase.from("organizers").insert({user_id: id})
     : await supabase.from("organizers").delete().eq("user_id", id);
+  if (error) throw error;
+}
+
+// Los puestos con quienes saben hacerlos, y todos los miembros para marcarlos. Solo para quien organiza (RLS).
+export async function loadRoles(): Promise<{roles: Role[]; members: {id: string; name: string}[]}> {
+  const [profiles, members, roles, links] = await Promise.all([
+    supabase.from("profiles").select("id, name"),
+    supabase.from("members").select("user_id"),
+    supabase.from("roles").select("id, name"),
+    supabase.from("member_roles").select("user_id, role_id"),
+  ]);
+  for (const r of [profiles, members, roles, links]) if (r.error) throw r.error;
+  return {
+    roles: rolesWithPeople(roleRow.array().parse(roles.data), memberRoleRow.array().parse(links.data)),
+    members: people(requestRow.array().parse(profiles.data), idRow.array().parse(members.data).map(m => m.user_id), [], ""),
+  };
+}
+
+// null si ya existe, por ejemplo porque otro admin lo acaba de crear (23505, nombre repetido).
+export async function createRole(name: string): Promise<Role | null> {
+  const {data, error} = await supabase.from("roles").insert({name: roleName.parse(name)}).select("id, name").single();
+  if (error?.code === "23505") return null;
+  if (error) throw error;
+  return {...roleRow.parse(data), people: []};
+}
+
+// false si un curso lo usa: la base no lo deja borrar (23503, llave foránea).
+export async function deleteRole(id: string): Promise<boolean> {
+  const {error} = await supabase.from("roles").delete().eq("id", id);
+  if (error && error.code !== "23503") throw error;
+  return !error;
+}
+
+// Marcar dos veces no falla, por si otro admin lo hizo antes.
+export async function setMemberRole(userId: string, roleId: string, on: boolean) {
+  const {error} = on
+    ? await supabase.from("member_roles").upsert({user_id: userId, role_id: roleId}, {ignoreDuplicates: true})
+    : await supabase.from("member_roles").delete().eq("user_id", userId).eq("role_id", roleId);
   if (error) throw error;
 }

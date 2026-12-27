@@ -4,7 +4,8 @@ import type {Request} from "./lib/access";
 import {acceptRequest, loadRequests, rejectRequest} from "./lib/supabase";
 import {primary, secondary} from "./ui";
 
-export function Requests() {
+// onAccept: avisa que hay un miembro nuevo.
+export function Requests({onAccept}: {onAccept: () => void}) {
   const [requests, setRequests] = useState<Request[] | "error">();
   const [busy, setBusy] = useState<string | null>(null);
   const [leaving, setLeaving] = useState<string | null>(null);
@@ -21,6 +22,7 @@ export function Requests() {
     setFailed(false);
     try {
       await action(id);
+      if (action === acceptRequest) onAccept();
       setLeaving(id);
       await new Promise(r => setTimeout(r, 220));
       setRequests(rs => Array.isArray(rs) ? rs.filter(r => r.id !== id) : rs);
