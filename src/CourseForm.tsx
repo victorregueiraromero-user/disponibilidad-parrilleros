@@ -1,8 +1,8 @@
-// Crear o editar un curso: nombre, lugar, fecha, horario y cuántas personas de cada puesto.
+// Crear o editar un curso: nombre, lugar, fecha, horario, detalles y cuántas personas de cada puesto.
 import {useState, type FormEvent} from "react";
 import {Link, useNavigate, useParams} from "react-router";
 import {useData} from "./Courses";
-import {courseInput, moveStart, type Course} from "./lib/courses";
+import {courseInput, dayUniform, isLead, moveStart, UNIFORMS, type Course} from "./lib/courses";
 import {loadCourses, saveCourse} from "./lib/supabase";
 import {edgeTime, SLOTS_PER_DAY, today} from "./lib/week";
 import {field, onCard, primary} from "./ui";
@@ -17,10 +17,10 @@ export function CourseForm() {
   const course = data.courses.find(c => c.id === id);
   if (id && !course) return <p>Ese curso no existe.</p>;
   if (!data.roles.length) return <p>Primero crea los puestos en <Link to="/admin" className="underline">Admin</Link>.</p>;
-  return <Fields course={course} roles={data.roles} />;
+  return <Fields key={course?.id} course={course} courses={data.courses} roles={data.roles} />;
 }
 
-function Fields({course, roles}: {course?: Course; roles: {id: string; name: string}[]}) {
+function Fields({course, courses, roles}: {course?: Course; courses: Course[]; roles: {id: string; name: string}[]}) {
   const navigate = useNavigate();
   // El id se elige aquí: si falla a la mitad y se reintenta, no se crea dos veces.
   const [id] = useState(() => course?.id ?? crypto.randomUUID());
@@ -29,8 +29,13 @@ function Fields({course, roles}: {course?: Course; roles: {id: string; name: str
   const [date, setDate] = useState(course?.date ?? "");
   const [from, setFrom] = useState(course?.from_edge ?? 4);
   const [to, setTo] = useState(course?.to_edge ?? 12);
+  const [pax, setPax] = useState(course?.pax?.toString() ?? "");
+  const [code, setCode] = useState(course?.code ?? "");
+  // undefined: nadie lo ha elegido todavía en un curso nuevo, así que sigue el uniforme del día.
+  const [chosen, setChosen] = useState<string | undefined>(course ? course.uniform ?? "" : undefined);
+  const uniform = chosen ?? dayUniform(courses, date) ?? "";
   const [counts, setCounts] = useState<Record<string, number>>(() =>
-    Object.fromEntries(roles.map(r => [r.id, course?.needs.find(n => n.roleId === r.id)?.count ?? 0])));
+    Object.fromEntries(roles.map(r => [r.id, course?.needs.find(n => n.roleId === r.id)?.count ?? (!course && isLead(r.name) ? 1 : 0)])));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -41,7 +46,8 @@ function Fields({course, roles}: {course?: Course; roles: {id: string; name: str
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    const input = courseInput.safeParse({name, place, date, from_edge: from, to_edge: to});
+    const input = courseInput.safeParse({name, place, date, from_edge: from, to_edge: to,
+      pax: pax ? Number(pax) : null, code: code.trim() || null, uniform: uniform || null});
     if (!input.success) return setError("Revisa el nombre, el lugar y la fecha.");
     if (!Object.values(counts).some(n => n > 0)) return setError("Agrega al menos una persona.");
     setBusy(true);
@@ -79,6 +85,21 @@ function Fields({course, roles}: {course?: Course; roles: {id: string; name: str
           </select>
         </label>
       </div>
+      <div className="grid grid-cols-2 gap-3">
+        <label className="grid gap-1">Pax
+          <input className={field} value={pax} inputMode="numeric" placeholder="Opcional" autoComplete="off"
+            onChange={e => setPax(e.target.value.replace(/\D/g, "").replace(/^0+/, "").slice(0, 4))} />
+        </label>
+        <label className="grid gap-1">Código
+          <input className={field} value={code} maxLength={20} placeholder="Opcional" autoCapitalize="characters" autoComplete="off" onChange={e => setCode(e.target.value.toUpperCase())} />
+        </label>
+      </div>
+      <label className="grid gap-1">Uniforme
+        <select className={field} value={uniform} onChange={e => setChosen(e.target.value)}>
+          <option value="">Sin definir</option>
+          {UNIFORMS.map(u => <option key={u}>{u}</option>)}
+        </select>
+      </label>
       <fieldset className="grid gap-1">
         <legend className="mb-1">Personas</legend>
         <ul className="divide-y divide-raise rounded-2xl bg-soft px-4">
@@ -87,7 +108,7 @@ function Fields({course, roles}: {course?: Course; roles: {id: string; name: str
               <span className="min-w-0 flex-1 wrap-anywhere">{r.name}</span>
               <button type="button" className={`${onCard} w-11 px-0 text-xl disabled:opacity-40`} aria-label={`Quitar ${r.name}`} disabled={!counts[r.id]} onClick={() => add(r.id, -1)}>−</button>
               <output aria-label={`Personas de ${r.name}`} className={`w-7 text-center font-display text-2xl font-extrabold ${counts[r.id] ? "" : "text-mut"}`}>{counts[r.id]}</output>
-              <button type="button" className={`${onCard} w-11 px-0 text-xl`} aria-label={`Agregar ${r.name}`} onClick={() => add(r.id, 1)}>+</button>
+              <button type="button" className={`${onCard} w-11 px-0 text-xl disabled:opacity-40`} disabled={isLead(r.name) && counts[r.id] >= 1} aria-label={`Agregar ${r.name}`} onClick={() => add(r.id, 1)}>+</button>
             </li>))}
         </ul>
       </fieldset>

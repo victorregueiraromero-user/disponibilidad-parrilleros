@@ -17,6 +17,7 @@ export function MyCourses({courses}: {courses: MyCourse[]}) {
             <span className="font-semibold">{courseWhen(c)}</span>
             <span className="wrap-anywhere">{c.name}</span>
             <span className="text-sm text-mut wrap-anywhere">{c.role} en {c.place}</span>
+            {c.uniform && <span className="text-sm">Uniforme {c.uniform.toLowerCase()}</span>}
           </li>))}
       </ul>
       {courses.length > FIRST && (

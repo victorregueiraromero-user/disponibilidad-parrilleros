@@ -3,7 +3,7 @@ import {z} from "zod";
 import {teamRow, teamWeek, type Person} from "./team";
 import {idRow, nameSchema, pendingRequests, people, profileRow, requestRow, type Access, type Person as Member, type Request} from "./access";
 import {assignmentRow, historyFrom, weekSlotsRow, type Assignment, type Plan, type WeekSlots} from "./assign";
-import {courseInput, courseRow, coursesWithNeeds, myCourses, needRow, type Course, type CourseInput, type MyCourse} from "./courses";
+import {courseColumns, courseInput, courseRow, coursesWithNeeds, myCourses, needRow, type Course, type CourseInput, type MyCourse} from "./courses";
 import {memberRoleRow, roleName, roleRow, rolesWithPeople, type Role} from "./roles";
 import {mondayOf, savedSlots, today, toSaved} from "./week";
 
@@ -172,7 +172,7 @@ async function readAll(page: (from: number, to: number) => PromiseLike<{data: un
 // Todos los cursos con lo que pide cada uno, y los puestos que existen. Solo para quien organiza (RLS).
 export async function loadCourses(): Promise<{courses: Course[]; roles: {id: string; name: string}[]}> {
   const [courses, needs, roles] = await Promise.all([
-    readAll((a, b) => supabase.from("courses").select("id, name, place, date, from_edge, to_edge").order("id").range(a, b)),
+    readAll((a, b) => supabase.from("courses").select(courseColumns).order("id").range(a, b)),
     readAll((a, b) => supabase.from("course_needs").select("course_id, role_id, count").order("course_id").order("role_id").range(a, b)),
     supabase.from("roles").select("id, name").order("name"),
   ]);
@@ -247,7 +247,7 @@ export async function unassign(courseId: string, userId: string) {
 // Los próximos cursos de quien entró. Se filtra por persona porque quien organiza lee las asignaciones de todos.
 export async function loadMyCourses(userId: string): Promise<MyCourse[]> {
   const [courses, mine, roles] = await Promise.all([
-    readAll((a, b) => supabase.from("courses").select("id, name, place, date, from_edge, to_edge").gte("date", today()).order("id").range(a, b)),
+    readAll((a, b) => supabase.from("courses").select(courseColumns).gte("date", today()).order("id").range(a, b)),
     readAll((a, b) => supabase.from("assignments").select("course_id, user_id, role_id").eq("user_id", userId).order("course_id").range(a, b)),
     supabase.from("roles").select("id, name"),
   ]);
