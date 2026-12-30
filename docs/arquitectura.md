@@ -41,6 +41,10 @@ Hoy cada fila de horarios pesa unos 145 bytes; una semana llena, con los 224 blo
 - **Un solo dueño:** solo una cuenta puede nombrar admins y administrar Supabase y GitHub.
 - **Si crece mucho:** la arquitectura no cambia; se sube de plan en Supabase, lo que además quita la pausa por inactividad.
 
+## Hacia dónde puede crecer
+
+[propuesta-arquitectura.md](propuesta-arquitectura.md): qué cambiar y cuándo, con Cloudflare como opción para publicar. Es una propuesta sin aprobar.
+
 ## Video
 
 [demo.mp4](demo.mp4): 46 segundos con los 5 pasos (entrar, pedir acceso, aceptar, cargar horarios y ver el equipo). Está grabado sobre la app con 20 personas de ejemplo y datos simulados.
