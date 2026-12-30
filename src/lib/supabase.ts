@@ -83,14 +83,14 @@ export async function loadHistory(userId: string, monday: string): Promise<{week
   return historyRow.array().parse(data).map(r => ({week: r.week_start, slots: r.slots}));
 }
 
-// Las dos semanas que cada quien tiene que tener cargadas, y si ya lo están.
+// De estas semanas, las que ya tienen horarios.
 export async function loadLoaded(userId: string, weeks: string[]): Promise<string[]> {
   const {data, error} = await supabase.from("availability").select("week_start, slots").eq("user_id", userId).in("week_start", weeks);
   if (error) throw error;
   return historyRow.array().parse(data).filter(r => r.slots.length).map(r => r.week_start);
 }
 
-// La base solo acepta la semana en curso y la próxima, y solo de miembros aceptados (RLS).
+// La base solo acepta la semana en curso y las 4 siguientes, y solo de miembros aceptados (RLS).
 export async function saveWeek(userId: string, monday: string, slots: number[]) {
   const {error} = await supabase.from("availability").upsert({user_id: userId, week_start: monday, slots: slots.map(toSaved)});
   if (error) throw error;

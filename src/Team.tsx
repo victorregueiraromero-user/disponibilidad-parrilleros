@@ -29,11 +29,11 @@ function Who({people, day, band}: {people: Person[]; day: number; band: Band}) {
 }
 
 export function Team() {
-  const [current, next] = editableWeeks();
+  const weeks = editableWeeks(), [current, next] = weeks, last = weeks.at(-1)!;
   // /equipo es la semana en curso; /equipo/:monday, otra para consulta.
   const {monday = current} = useParams();
-  // Semanas anteriores para consulta, hasta la próxima.
-  const valid = /^\d{4}-\d{2}-\d{2}$/.test(monday) && mondayOf(monday) === monday && monday <= next;
+  // Semanas anteriores para consulta, hasta la última que se puede cargar.
+  const valid = /^\d{4}-\d{2}-\d{2}$/.test(monday) && mondayOf(monday) === monday && monday <= last;
   const [people, setPeople] = useState<Person[] | "error">();
   const [view, setView] = useState<"dia" | "semana">("dia");
   const [day, setDay] = useState(() => monday === current ? (new Date(`${today()}T00:00:00Z`).getUTCDay() + 6) % 7 : 0);
@@ -57,7 +57,7 @@ export function Team() {
         <h2 className="font-display text-3xl font-extrabold leading-tight">{weekLabel(monday)}</h2>
         {tag && <span className="text-sm text-mut">{tag}</span>}
       </div>
-      {monday < next
+      {monday < last
         ? <Link to={`/equipo/${addDays(monday, 7)}`} aria-label="Semana siguiente" className={round}><Arrow d="M9 6l6 6-6 6" /></Link>
         : <span className="size-11 shrink-0" />}
     </nav>);
