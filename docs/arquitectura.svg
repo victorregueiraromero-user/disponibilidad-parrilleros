@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 640" role="img" aria-label="El navegador descarga la app de GitHub Pages, entra con Google, y lee y guarda datos en Supabase, donde los permisos por fila deciden qué ve cada quien. Los cambios aprobados pasan por pruebas en GitHub Actions antes de publicarse.">
+<defs><marker id="n" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#52606d"/></marker><marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#1e6b45"/></marker></defs>
+<rect x="0.75" y="0.75" width="1158.5" height="638.5" rx="10" fill="#ffffff" stroke="#d3d8df" stroke-width="1.5"/>
+<g font-family="Helvetica Neue,Helvetica,Arial,sans-serif">
+<text x="40" y="46" font-size="20" fill="#17202b" font-weight="700" text-anchor="start">Cuando alguien usa la app</text>
+<rect x="40" y="76" width="250" height="204" rx="6" fill="#f5f6f8" stroke="#d3d8df" stroke-width="1.25"/>
+<text x="56" y="104" font-size="16" fill="#17202b" font-weight="600" text-anchor="start">Alojamiento</text>
+<rect x="56" y="132" width="218" height="64" rx="6" fill="#ffffff" stroke="#a7b0bc" stroke-width="1.25"/><text x="72" y="160.0" font-size="16" fill="#17202b" font-weight="600" text-anchor="start">GitHub Pages</text><text x="72" y="181.0" font-size="14" fill="#52606d" font-weight="400" text-anchor="start">HTML, CSS y JavaScript</text>
+<text x="56" y="236" font-size="14" fill="#52606d" font-weight="400" text-anchor="start">Solo archivos: aquí no</text>
+<text x="56" y="256" font-size="14" fill="#52606d" font-weight="400" text-anchor="start">hay datos de nadie.</text>
+<rect x="40" y="312" width="250" height="96" rx="6" fill="#f5f6f8" stroke="#d3d8df" stroke-width="1.25"/>
+<text x="56" y="346" font-size="16" fill="#17202b" font-weight="600" text-anchor="start">Google</text>
+<text x="56" y="370" font-size="14" fill="#52606d" font-weight="400" text-anchor="start">confirma la identidad</text>
+<rect x="420" y="76" width="180" height="332" rx="6" fill="#1f2a37" stroke="#1f2a37" stroke-width="1.25"/>
+<text x="510" y="222" font-size="20" fill="#ffffff" font-weight="700" text-anchor="middle">Navegador</text>
+<text x="510" y="248" font-size="14" fill="#c5cdd7" font-weight="400" text-anchor="middle">celular o computadora</text>
+<text x="510" y="268" font-size="14" fill="#c5cdd7" font-weight="400" text-anchor="middle">la app corre aquí</text>
+<line x1="292" y1="178" x2="417" y2="178" stroke="#52606d" stroke-width="1.5" marker-end="url(#n)"/><text x="354.5" y="166" font-size="14" fill="#17202b" font-weight="600" text-anchor="middle">descarga</text><text x="354.5" y="202" font-size="13" fill="#52606d" font-weight="400" text-anchor="middle">la app</text>
+<line x1="293" y1="360" x2="417" y2="360" stroke="#52606d" stroke-width="1.5" marker-end="url(#n)" marker-start="url(#n)"/><text x="355.0" y="348" font-size="14" fill="#17202b" font-weight="600" text-anchor="middle">entra</text><text x="355.0" y="384" font-size="13" fill="#52606d" font-weight="400" text-anchor="middle">con su cuenta</text>
+<rect x="720" y="76" width="400" height="332" rx="6" fill="#f5f6f8" stroke="#1e6b45" stroke-width="1.75"/>
+<text x="736" y="104" font-size="16" fill="#17202b" font-weight="600" text-anchor="start">Supabase</text>
+<rect x="736" y="118" width="368" height="82" rx="6" fill="#ffffff" stroke="#a7b0bc" stroke-width="1.25"/><text x="752" y="155.0" font-size="16" fill="#17202b" font-weight="600" text-anchor="start">Auth</text><text x="752" y="176.0" font-size="14" fill="#52606d" font-weight="400" text-anchor="start">abre la sesión</text>
+<rect x="736" y="214" width="368" height="82" rx="6" fill="#e6f1ea" stroke="#1e6b45" stroke-width="1.25"/><text x="752" y="251.0" font-size="16" fill="#1e6b45" font-weight="600" text-anchor="start">Permisos por fila</text><text x="752" y="272.0" font-size="14" fill="#52606d" font-weight="400" text-anchor="start">deciden qué ve cada quien</text>
+<rect x="736" y="310" width="368" height="82" rx="6" fill="#ffffff" stroke="#a7b0bc" stroke-width="1.25"/><text x="752" y="347.0" font-size="16" fill="#17202b" font-weight="600" text-anchor="start">Postgres</text><text x="752" y="368.0" font-size="14" fill="#52606d" font-weight="400" text-anchor="start">horarios, equipo y eventos</text>
+<line x1="603" y1="255.0" x2="733" y2="255.0" stroke="#1e6b45" stroke-width="2.5" marker-end="url(#g)" marker-start="url(#g)"/><text x="668.0" y="243.0" font-size="14" fill="#1e6b45" font-weight="600" text-anchor="middle">lee y guarda</text>
+<line x1="40" y1="446" x2="1120" y2="446" stroke="#d3d8df"/>
+<text x="40" y="488" font-size="20" fill="#17202b" font-weight="700" text-anchor="start">Cuando se publica un cambio</text>
+<rect x="40.0" y="512" width="243.0" height="72" rx="6" fill="#ffffff" stroke="#a7b0bc" stroke-width="1.25"/><text x="56.0" y="544.0" font-size="16" fill="#17202b" font-weight="600" text-anchor="start">Migración</text><text x="56.0" y="565.0" font-size="14" fill="#52606d" font-weight="400" text-anchor="start">a mano, si hace falta</text>
+<rect x="319.0" y="512" width="243.0" height="72" rx="6" fill="#ffffff" stroke="#a7b0bc" stroke-width="1.25"/><text x="335.0" y="544.0" font-size="16" fill="#17202b" font-weight="600" text-anchor="start">Cambio aprobado</text><text x="335.0" y="565.0" font-size="14" fill="#52606d" font-weight="400" text-anchor="start">entra a main</text>
+<line x1="286.0" y1="548" x2="316.0" y2="548" stroke="#52606d" stroke-width="1.5" marker-end="url(#n)"/>
+<rect x="598.0" y="512" width="243.0" height="72" rx="6" fill="#ffffff" stroke="#a7b0bc" stroke-width="1.25"/><text x="614.0" y="544.0" font-size="16" fill="#17202b" font-weight="600" text-anchor="start">Pruebas y compilación</text><text x="614.0" y="565.0" font-size="14" fill="#52606d" font-weight="400" text-anchor="start">GitHub Actions</text>
+<line x1="565.0" y1="548" x2="595.0" y2="548" stroke="#52606d" stroke-width="1.5" marker-end="url(#n)"/>
+<rect x="877.0" y="512" width="243.0" height="72" rx="6" fill="#ffffff" stroke="#a7b0bc" stroke-width="1.25"/><text x="893.0" y="544.0" font-size="16" fill="#17202b" font-weight="600" text-anchor="start">Publicación</text><text x="893.0" y="565.0" font-size="14" fill="#52606d" font-weight="400" text-anchor="start">GitHub Pages</text>
+<line x1="844.0" y1="548" x2="874.0" y2="548" stroke="#52606d" stroke-width="1.5" marker-end="url(#n)"/>
+<text x="40" y="616" font-size="14" fill="#52606d" font-weight="400" text-anchor="start">Si una prueba falla, no se publica nada.</text>
+</g></svg>

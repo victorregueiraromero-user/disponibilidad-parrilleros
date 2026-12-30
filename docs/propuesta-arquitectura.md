@@ -12,51 +12,9 @@ Estado: **propuesta, sin aprobar**. Nada de esto está hecho. Cómo funciona la 
 
 ## Cómo quedaría
 
-**Cuando alguien usa la app**
+![Diagrama de la arquitectura propuesta](propuesta-arquitectura.svg)
 
-```mermaid
-flowchart LR
-  P(["<b>Teléfono o computadora</b>"]):::persona
-  W["<b>La página</b><br/>GitHub Pages o Cloudflare"]:::pagina
-  G["<b>Google</b><br/>confirma quién es"]:::google
-  S[("<b>Supabase</b><br/>sesión, datos y permisos<br/>después, avisos automáticos")]:::datos
-  B["<b>Respaldo</b><br/>cifrado, fuera del repo"]:::copia
-
-  P -->|1. descarga la app| W
-  P -->|2. entra| G
-  P ==>|3. lee y guarda| S
-  S -->|copia| B
-
-  classDef persona fill:#F2EFE9,stroke:#A9A39B,stroke-width:2px,color:#1C1B1A
-  classDef pagina fill:#E9A23B,stroke:#9A6312,stroke-width:2px,color:#1C1B1A
-  classDef google fill:#8AB4F8,stroke:#2F5FA8,stroke-width:2px,color:#1C1B1A
-  classDef datos fill:#3AA457,stroke:#1E6B35,stroke-width:2px,color:#10130F
-  classDef copia fill:#C9B6F2,stroke:#6A4FB0,stroke-width:2px,color:#1C1B1A
-```
-
-**Cuando se publica un cambio**, todo desde GitHub Actions
-
-```mermaid
-flowchart LR
-  A["<b>1. Pruebas</b><br/>código y permisos"]:::persona
-  R["<b>2. Respaldo</b><br/>si hay migración"]:::copia
-  M[("<b>3. Migración</b><br/>en Supabase")]:::datos
-  G["<b>4. GitHub Pages</b><br/>hoy"]:::pagina
-  C["<b>4. Cloudflare</b><br/>opcional"]:::opcional
-
-  A --> R --> M --> G
-  M -.-> C
-
-  classDef persona fill:#F2EFE9,stroke:#A9A39B,stroke-width:2px,color:#1C1B1A
-  classDef pagina fill:#E9A23B,stroke:#9A6312,stroke-width:2px,color:#1C1B1A
-  classDef datos fill:#3AA457,stroke:#1E6B35,stroke-width:2px,color:#10130F
-  classDef copia fill:#C9B6F2,stroke:#6A4FB0,stroke-width:2px,color:#1C1B1A
-  classDef opcional fill:#FFF3DC,stroke:#9A6312,stroke-width:2px,color:#1C1B1A,stroke-dasharray:6 4
-```
-
-Se publica en un solo lugar: GitHub Pages o Cloudflare. Mientras un cambio está en revisión, se prueba contra una base de Supabase aparte, sin datos reales.
-
-Colores: ámbar es la página, azul Google, verde los datos y morado los respaldos. El borde punteado es lo opcional.
+Mientras un cambio está en revisión, se prueba contra una base de Supabase aparte, sin datos reales.
 
 ### Reglas para no quedar atados
 
