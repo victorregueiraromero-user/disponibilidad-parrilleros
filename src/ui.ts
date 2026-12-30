@@ -5,5 +5,9 @@ export const primary = `${press} min-h-11 rounded-lg bg-go px-4 font-semibold te
 export const secondary = `${press} min-h-11 rounded-lg bg-soft px-4 font-medium hover:bg-raise`;
 // Secundario dentro de una tarjeta gris, para que no se pierda en ella.
 export const onCard = `${press} min-h-11 rounded-lg bg-raise px-4 font-medium hover:bg-[#46413d]`;
+// Borrar algo que no se puede recuperar.
+export const danger = `${press} min-h-11 rounded-lg bg-acc px-4 font-semibold text-white hover:bg-[#b80018] disabled:opacity-60`;
+// Pantallas de una sola columna: en computadora no se estiran.
+export const narrow = "lg:mx-auto lg:w-full lg:max-w-xl";
 // Volver y Salir: no compiten con la acción principal de la pantalla.
 export const quiet = `${press} inline-flex min-h-11 items-center rounded-lg px-3 text-mut hover:bg-soft hover:text-ink`;

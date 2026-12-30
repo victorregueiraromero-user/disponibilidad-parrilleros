@@ -11,7 +11,7 @@ export function MyCourses({courses}: {courses: MyCourse[]}) {
   return (
     <section aria-labelledby="tus-cursos" className="grid gap-2">
       <h3 id="tus-cursos" className="font-display text-2xl font-bold">Tus cursos</h3>
-      <ul className="divide-y divide-raise rounded-2xl bg-soft px-4">
+      <ul className="divide-y divide-raise rounded-2xl bg-soft px-4 lg:grid lg:grid-cols-3 lg:gap-x-6 lg:divide-y-0">
         {(all ? courses : courses.slice(0, FIRST)).map(c => (
           <li key={c.id} className="grid gap-0.5 py-3">
             <span className="font-semibold">{courseWhen(c)}</span>

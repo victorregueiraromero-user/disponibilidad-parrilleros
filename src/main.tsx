@@ -10,6 +10,7 @@ import {Login, Pending, RequestForm} from "./Access";
 import {Admin} from "./Admin";
 import {CourseForm} from "./CourseForm";
 import {CoursePage, Courses} from "./Courses";
+import {Export} from "./Export";
 import {Home} from "./Home";
 import {TabBar} from "./Tabs";
 import {Team} from "./Team";
@@ -53,17 +54,21 @@ function Content({session}: {session: Session | null | undefined}) {
   }
   if (s === "pending") return <Pending name={access.name!} />;
   return (<>
+    <TabBar access={access} />
     <Routes>
       <Route path="/" element={<Home access={access} userId={userId!} />} />
       {access.organizer && <Route path="/equipo" element={<Team />} />}
       {access.organizer && <Route path="/equipo/:monday" element={<Team />} />}
       {access.organizer && <Route path="/cursos" element={<Courses />} />}
       {access.organizer && <Route path="/cursos/nuevo" element={<CourseForm />} />}
+      {access.organizer && <Route path="/cursos/exportar" element={<Export />} />}
+      {access.organizer && <Route path="/cursos/exportar/:date" element={<Export />} />}
       {access.organizer && <Route path="/cursos/:id" element={<CoursePage />} />}
       {access.organizer && <Route path="/cursos/:id/editar" element={<CourseForm />} />}
       {access.organizer && <Route path="/admin" element={<Admin access={access} userId={userId!} />} />}
     </Routes>
-    <TabBar access={access} />
+    {/* Espacio para que la barra fija del celular no tape el final de la pantalla. */}
+    {access.organizer && <div aria-hidden="true" className="h-20 lg:hidden" />}
   </>);
 }
 
@@ -71,19 +76,22 @@ function App() {
   const session = useSession();
   const {pathname} = useLocation();
   return (
-    <div className="max-w-xl mx-auto px-4 pb-8">
-      <header className="flex items-center justify-between gap-3 py-4">
-        <h1 className="flex items-center gap-2 font-display text-2xl font-extrabold">
-          {/* La marca: cuatro casillas, tres encendidas. */}
-          <span aria-hidden="true" className="grid grid-cols-2 gap-0.5">
-            <span className="size-2.5 rounded-sm bg-acc" /><span className="size-2.5 rounded-sm bg-acc" />
-            <span className="size-2.5 rounded-sm bg-soft" /><span className="size-2.5 rounded-sm bg-acc" />
-          </span>
-          Disponibilidad
-        </h1>
-        {session && pathname === "/" && <button type="button" className={`${quiet} -mr-3`} onClick={() => supabase.auth.signOut()}>Salir</button>}
-      </header>
-      <main><Content session={session} /></main>
+    // En computadora las pestañas van en una columna a la izquierda (Tabs.tsx): si están, el contenido les deja lugar.
+    <div className="lg:has-[#secciones]:pl-52">
+      <div className="max-w-xl mx-auto px-4 pb-8 lg:max-w-5xl lg:px-8">
+        <header className="flex items-center justify-between gap-3 py-4">
+          <h1 className="flex items-center gap-2 font-display text-2xl font-extrabold">
+            {/* La marca: cuatro casillas, tres encendidas. */}
+            <span aria-hidden="true" className="grid grid-cols-2 gap-0.5">
+              <span className="size-2.5 rounded-sm bg-acc" /><span className="size-2.5 rounded-sm bg-acc" />
+              <span className="size-2.5 rounded-sm bg-soft" /><span className="size-2.5 rounded-sm bg-acc" />
+            </span>
+            Disponibilidad
+          </h1>
+          {session && pathname === "/" && <button type="button" className={`${quiet} -mr-3`} onClick={() => supabase.auth.signOut()}>Salir</button>}
+        </header>
+        <main><Content session={session} /></main>
+      </div>
     </div>);
 }
 

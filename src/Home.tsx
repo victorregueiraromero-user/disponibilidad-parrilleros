@@ -23,7 +23,7 @@ export function Home({access, userId}: {access: Access; userId: string}) {
       {/* La grilla espera a los cursos: si aparecieran después, la empujarían justo cuando alguien la está tocando. */}
       {access.member && courses === undefined ? <p className="text-mut">Cargando…</p> : access.member ? <>
         {courses && courses !== "error" && <MyCourses courses={courses} />}
-        <div className="grid grid-cols-2 gap-1 rounded-xl bg-soft p-1">
+        <div className="grid grid-cols-2 gap-1 rounded-xl bg-soft p-1 lg:max-w-sm">
           {weeks.map(w => (
             <button key={w.monday} type="button" aria-pressed={w.monday === monday} onClick={() => setMonday(w.monday)}
               className={`min-h-11 rounded-lg font-medium transition duration-150 active:scale-[.97] ${w.monday === monday ? "bg-ink font-semibold text-bg" : "text-mut hover:text-ink"}`}>

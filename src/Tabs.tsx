@@ -1,4 +1,4 @@
-// Barra de pestañas fija abajo: siempre se ve dónde estás y se cambia de sección con un toque.
+// Pestañas siempre a la vista: en celular, una barra fija abajo; en computadora, una columna fija a la izquierda.
 import {useEffect, useState} from "react";
 import {Link, useLocation} from "react-router";
 import type {Access} from "./lib/access";
@@ -28,27 +28,24 @@ export function TabBar({access}: {access: Access}) {
   }, [access.organizer, pathname]);
 
   if (!tabs.length) return null;
-  return (<>
-    {/* Espacio para que la barra fija no tape el final de la pantalla. */}
-    <div aria-hidden="true" className="h-20" />
-    <nav aria-label="Secciones" className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-[#232120] pb-[env(safe-area-inset-bottom)]">
-      <ul className="mx-auto grid max-w-xl grid-cols-4 gap-1 px-2 pt-1.5 pb-2">
+  return (
+    <nav id="secciones" aria-label="Secciones" className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-[#232120] pb-[env(safe-area-inset-bottom)] lg:top-0 lg:right-auto lg:w-52 lg:border-t-0 lg:border-r">
+      <ul className="mx-auto grid max-w-xl grid-cols-4 gap-1 px-2 pt-1.5 pb-2 lg:grid-cols-1 lg:px-3 lg:pt-4">
         {tabs.map(t => {
           const count = pending[t.icon] ?? 0;
           return (
             <li key={t.to}>
               <Link to={t.to} aria-current={t.current ? "page" : undefined}
-                className={`relative flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-xs transition duration-150 active:scale-95 ${t.current ? "font-bold text-ink" : "font-medium text-mut hover:text-ink"}`}>
+                className={`relative flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-xs transition duration-150 active:scale-95 lg:min-h-12 lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:text-base lg:hover:bg-soft ${t.current ? "font-bold text-ink lg:bg-soft" : "font-medium text-mut hover:text-ink"}`}>
                 <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={t.current ? 2.4 : 2} strokeLinecap="round" strokeLinejoin="round"><path d={ICONS[t.icon]} /></svg>
                 {t.label}
                 {count > 0 && <>
-                  <span aria-hidden="true" className="absolute top-1 left-[58%] grid h-[18px] min-w-[18px] place-items-center rounded-full bg-acc px-1 text-[11px] font-bold text-white">{count}</span>
+                  <span aria-hidden="true" className="absolute top-1 left-[58%] lg:static lg:ml-auto grid h-[18px] min-w-[18px] place-items-center rounded-full bg-acc px-1 text-[11px] font-bold text-white">{count}</span>
                   <span className="sr-only">, {count} por revisar</span>
                 </>}
               </Link>
             </li>);
         })}
       </ul>
-    </nav>
-  </>);
+    </nav>);
 }
