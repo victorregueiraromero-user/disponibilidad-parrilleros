@@ -14,7 +14,7 @@ import {useData} from "./useData";
 export type FullPlan = Awaited<ReturnType<typeof loadPlan>>;
 
 export const Status = ({value}: {value: State}) =>
-  <span className={`shrink-0 rounded-full border px-2.5 py-0.5 text-xs ${value === "Confirmado" ? "border-ember text-ember" : value === "Tentativo" ? "border-dashed border-ember text-ember" : "border-edge text-mut"}`}>{value}</span>;
+  <span className={`shrink-0 rounded-full border px-2.5 py-0.5 text-xs ${value === "Confirmado" ? "border-go-hi text-go-hi" : value === "Tentativo" ? "border-dashed border-ember text-ember" : "border-edge text-mut"}`}>{value}</span>;
 
 export function EventCard({plan, course}: {plan: Plan; course: Course}) {
   const left = missing(plan, course), total = peopleNeeded(course.needs), alerts = courseAlerts(plan, course, today()), lead = leadName(plan, course);
