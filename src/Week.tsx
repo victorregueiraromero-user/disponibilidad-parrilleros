@@ -8,11 +8,17 @@ import {onCard, primary} from "./ui";
 const cols = "grid grid-cols-[2.75rem_repeat(7,minmax(0,1fr))] gap-0.5";
 const rows = Array.from({length: SLOTS_PER_DAY}, (_, i) => i);
 
+// Lo marcado y sin guardar, por persona y semana: no se pierde al cambiar de semana o de pestaña.
+const drafts = new Map<string, number[]>();
+window.addEventListener("beforeunload", e => { if (drafts.size) e.preventDefault(); });
+
 const rangesText = (slots: number[]) => slotsToRanges(slots).map(r => `${DAYS[r.day].slice(0, 3)} ${edgeTime(r.from)} a ${edgeTime(r.to)}`);
 
 // onSaved: avisa si la semana quedó con horarios. aboveTabs: el botón de guardar queda encima de la barra de pestañas, que está fija abajo.
 export function WeekEditor({userId, monday, aboveTabs, onSaved}: {userId: string; monday: string; aboveTabs: boolean; onSaved: (any: boolean) => void}) {
+  const draft = `${userId} ${monday}`;
   const [slots, setSlots] = useState<number[] | "error">();
+  const [saved, setSaved] = useState<number[]>([]);
   const [history, setHistory] = useState<{week: string; slots: number[]}[]>([]);
   const [anchor, setAnchor] = useState<number | null>(null);
   const [save, setSave] = useState<"idle" | "saving" | "saved" | "error">("idle");
@@ -22,9 +28,9 @@ export function WeekEditor({userId, monday, aboveTabs, onSaved}: {userId: string
   useEffect(() => {
     let live = true;
     Promise.all([loadWeek(userId, monday), loadHistory(userId, monday)])
-      .then(([s, h]) => { if (live) { setSlots(s); setHistory(h); } }, () => live && setSlots("error"));
+      .then(([s, h]) => { if (live) { setSaved(s); setSlots(drafts.get(draft) ?? s); setHistory(h); } }, () => live && setSlots("error"));
     return () => { live = false };
-  }, [userId, monday]);
+  }, [userId, monday, draft]);
 
   if (slots === undefined) return <p className="text-mut">Cargando…</p>;
   if (slots === "error") return <p role="alert" className="text-flame">No se pudo cargar. Recarga la página.</p>;
@@ -32,6 +38,13 @@ export function WeekEditor({userId, monday, aboveTabs, onSaved}: {userId: string
   const list = slots;
   const on = new Set(list);
   const dayOf = (slot: number) => Math.floor(slot / SLOTS_PER_DAY);
+
+  const same = (a: number[], b: number[]) => a.length === b.length && a.every(s => b.includes(s));
+  const pending = !same(list, saved);
+  function change(next: number[]) {
+    if (same(next, saved)) drafts.delete(draft); else drafts.set(draft, next);
+    setSlots(next);
+  }
 
   function tap(slot: number) {
     setSave("idle");
@@ -42,7 +55,7 @@ export function WeekEditor({userId, monday, aboveTabs, onSaved}: {userId: string
     }
     const next = toggleRange(list, anchor, slot), now = new Set(next);
     setFlash({id: Date.now(), slots: [...new Set([...list, ...next])].filter(s => on.has(s) !== now.has(s)), on: now.has(anchor), from: anchor});
-    setSlots(next);
+    change(next);
     setAnchor(null);
   }
 
@@ -53,7 +66,7 @@ export function WeekEditor({userId, monday, aboveTabs, onSaved}: {userId: string
     setSave("idle");
     setAnchor(null);
     setFlash({id: Date.now(), slots: changed, on: true, from: changed[0]});
-    setSlots(next);
+    change(next);
   }
 
   const previous = history.find(h => h.week === addDays(monday, -7))?.slots ?? [];
@@ -65,6 +78,9 @@ export function WeekEditor({userId, monday, aboveTabs, onSaved}: {userId: string
     setAnchor(null);
     try {
       await saveWeek(userId, monday, list);
+      setSaved(list);
+      // Si se siguió marcando mientras se guardaba, eso queda pendiente.
+      if (drafts.get(draft) === list) drafts.delete(draft);
       setSave("saved");
       onSaved(list.length > 0);
     } catch {
@@ -128,6 +144,7 @@ export function WeekEditor({userId, monday, aboveTabs, onSaved}: {userId: string
               {save === "saved" && <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4 animate-[pop_.3s_ease-out]" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M3 8.5l3.2 3L13 4.5" /></svg>}
               {save === "saving" ? "Guardando…" : save === "saved" ? "Guardado" : "Guardar disponibilidad"}
             </button>
+            {pending && save === "idle" && <p role="status" className="text-center text-sm text-mut">Cambios sin guardar</p>}
             {save === "saved" && <p role="status" className="sr-only">Guardado.</p>}
             {save === "error" && <p role="alert" className="text-flame">No se pudo guardar. Intenta de nuevo.</p>}
           </div>
