@@ -1,10 +1,11 @@
 // La primera pantalla de quien organiza: el mes con sus eventos, o una semana para armar los equipos y compartirla.
 import {useState} from "react";
 import {Link, useParams, useSearchParams} from "react-router";
-import {courseAlerts, missing, weekCourses} from "./lib/assign";
+import {courseAlerts, isShort, missing, weekCourses} from "./lib/assign";
 import {edgeTime, addDays, dayDate, DAYS, mondayOf, today, weekLabel} from "./lib/week";
 import {longDay, monthDays, monthLabel, monthOf, moveMonth} from "./lib/month";
 import {peopleNeeded} from "./lib/courses";
+import {missingText} from "./lib/export";
 import {loadPlan} from "./lib/supabase";
 import {EventCard, Team, type FullPlan} from "./Event";
 import {Share} from "./Share";
@@ -39,6 +40,7 @@ export function Month() {
   return (
     <div className="grid gap-4">
       <Views week={false} date={day} />
+      {plan && <Short plan={plan} />}
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-8">
         <div className="grid gap-3">
           <nav aria-label="Mes" className="flex items-center gap-2">
@@ -51,24 +53,26 @@ export function Month() {
             {monthDays(month).map((d, i) => {
               if (!d) return <span key={i} />;
               const events = on(d).filter(c => c.status !== "Cancelado"), alert = !!plan && events.some(c => courseAlerts(plan, c, today()).length);
+              const short = !!plan && events.some(c => isShort(plan, c, today()));
               const firm = events.filter(c => c.status === "Confirmado").length, picked = d === day, past = d < today();
-              const what = [firm && `${firm} ${firm === 1 ? "confirmado" : "confirmados"}`, events.length - firm && `${events.length - firm} ${events.length - firm === 1 ? "tentativo" : "tentativos"}`, alert && "por revisar"].filter(Boolean).join(", ");
+              const what = [firm && `${firm} ${firm === 1 ? "confirmado" : "confirmados"}`, events.length - firm && `${events.length - firm} ${events.length - firm === 1 ? "tentativo" : "tentativos"}`, alert && "por revisar", short && "falta personal"].filter(Boolean).join(", ");
               return (
                 <Link key={d} to={`/?dia=${d}`} replace aria-current={picked ? "date" : undefined} aria-label={`${longDay(d)}${what ? `, ${what}` : ""}`}
                   className={`relative flex min-h-12 flex-col items-center justify-center gap-1 rounded-lg transition duration-150 active:scale-[.95] lg:min-h-18 ${picked ? "ring-3 ring-ink" : ""} ${
-                    firm ? `bg-ember font-semibold text-bg ${past ? "opacity-70" : "hover:brightness-110"}` : events.length ? "border-2 border-dashed border-ember bg-ember-lo hover:brightness-125" : `bg-soft hover:bg-raise ${past ? "text-mut" : ""}`}`}>
+                    firm ? `font-semibold ${past ? "border border-go-lo bg-anchor hover:brightness-125" : "bg-go text-bg hover:bg-go-hi"}` : events.length ? "border-2 border-dashed border-ember bg-ember-lo hover:brightness-125" : `bg-soft hover:bg-raise ${past ? "text-mut" : ""}`}`}>
                   <span className={`leading-none ${d === today() ? "font-bold underline underline-offset-4" : ""}`}>{Number(d.slice(8))}</span>
                   <span className="flex h-2 items-center gap-0.5">
                     {events.slice(0, 3).map(c => <span key={c.id} className={`size-1.5 rounded-full border border-current ${c.status === "Confirmado" ? "bg-current" : ""}`} />)}
                     {events.length > 3 && <span className="text-[10px] leading-none font-bold">+{events.length - 3}</span>}
                   </span>
-                  {alert && <span aria-hidden="true" className="absolute -top-1 -right-1 grid size-4 place-items-center rounded-full bg-acc text-[11px] leading-none font-bold text-white">!</span>}
+                  {(alert || short) && <span aria-hidden="true" className={`absolute -top-1 -right-1 grid size-4 place-items-center rounded-full text-[11px] leading-none font-bold ${alert ? "bg-acc text-white" : "bg-ember text-bg ring-2 ring-bg"}`}>!</span>}
                 </Link>);
             })}
           </div>
-          <p aria-hidden="true" className="flex gap-4 text-xs text-mut">
-            <span className="flex items-center gap-1.5"><span className="size-3.5 rounded bg-ember" />Confirmado</span>
+          <p aria-hidden="true" className="flex flex-wrap gap-x-3 gap-y-1 text-xs whitespace-nowrap text-mut">
+            <span className="flex items-center gap-1.5"><span className="size-3.5 rounded bg-go" />Confirmado</span>
             <span className="flex items-center gap-1.5"><span className="size-3.5 rounded border-2 border-dashed border-ember bg-ember-lo" />Tentativo</span>
+            <span className="flex items-center gap-1.5"><span className="grid size-3.5 place-items-center rounded-full bg-ember text-[10px] leading-none font-bold text-bg">!</span>Falta personal</span>
           </p>
         </div>
         <section aria-labelledby="dia" className="grid gap-3">
@@ -80,9 +84,31 @@ export function Month() {
           {data === "error" && <p role="alert" className="text-flame">No se pudo cargar. Recarga la página.</p>}
           {plan && (list.length ? <ul className="grid gap-3">{list.map(c => <EventCard key={c.id} plan={plan} course={c} />)}</ul> : <p className="text-mut">Sin eventos.</p>)}
           {plan && list.some(c => c.status === "Confirmado") && <Share key={day} plan={plan} period="dia" date={day} />}
+          {plan && weekCourses(plan, mondayOf(day)).length > 0 && <Share key={mondayOf(day)} plan={plan} period="semana" date={mondayOf(day)} />}
         </section>
       </div>
     </div>);
+}
+
+// Los eventos confirmados que no se pueden cerrar todavía, del más próximo al más lejano.
+function Short({plan}: {plan: FullPlan}) {
+  const events = plan.courses.filter(c => isShort(plan, c, today())).sort((a, b) => a.date.localeCompare(b.date) || a.from_edge - b.from_edge);
+  if (!events.length) return null;
+  return (
+    <details className="group rounded-xl border border-ember bg-ember-lo">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-xl px-4 py-2 font-semibold [&::-webkit-details-marker]:hidden">
+        <span className="flex-1">Falta personal en {events.length} {events.length === 1 ? "evento" : "eventos"}</span>
+        <span className="shrink-0 text-ember transition duration-150 group-open:rotate-180"><Arrow d="M6 9l6 6 6-6" /></span>
+      </summary>
+      <ul className="grid px-4 pb-2">
+        {events.map(c => <li key={c.id} className="border-t border-ember/30">
+          <Link to={`/eventos/${c.id}`} className="flex min-h-12 items-center justify-between gap-3 py-2">
+            <span className="grid min-w-0"><span className="font-semibold wrap-anywhere">{c.name}</span><span className="text-sm">{longDay(c.date)}</span></span>
+            <span className="shrink-0 text-sm font-semibold text-ember">{missingText(missing(plan, c))}</span>
+          </Link>
+        </li>)}
+      </ul>
+    </details>);
 }
 
 export function Week() {
@@ -127,7 +153,7 @@ function WeekList({plan, monday, onPlan}: {plan: FullPlan; monday: string; onPla
                 <span className="text-sm">{DAYS[day].slice(0, 3)} {dayDate(monday, day)}, {edgeTime(c.from_edge)} a {edgeTime(c.to_edge)}</span>
                 {alerts.length > 0 && <span className="text-sm font-semibold text-flame">{alerts.join(", ")}</span>}
               </span>
-              <b className={`shrink-0 ${left ? "" : "text-go-hi"}`}>{left ? `${total - left} de ${total}` : "Completo"}</b>
+              <b className={`shrink-0 ${!left ? "text-go-hi" : isShort(plan, c, today()) ? "text-ember" : ""}`}>{left ? `${total - left} de ${total}` : "Completo"}</b>
               <span className={`shrink-0 text-mut transition duration-150 ${isOpen ? "rotate-180" : ""}`}><Arrow d="M6 9l6 6 6-6" /></span>
             </button>
             {isOpen && (

@@ -128,8 +128,13 @@ export function alertsOf(plan: Plan, course: Course, userId: string, today: stri
 export const courseAlerts = (plan: Plan, course: Course, today: string): Alert[] =>
   [...new Set(plan.assignments.filter(a => a.course_id === course.id).flatMap(a => alertsOf(plan, course, a.user_id, today).alerts))].sort().reverse();
 
-// Los próximos cursos con algún aviso: el contador de la pestaña. Los puestos sin cubrir no cuentan.
-export const coursesToReview = (plan: Plan, today: string) => plan.courses.filter(c => courseAlerts(plan, c, today).length).length;
+// Un evento confirmado que no ha pasado y todavía no tiene a todo su personal.
+export const isShort = (plan: Plan, course: Course, today: string) =>
+  course.status === "Confirmado" && course.date >= today && missing(plan, course) > 0;
+
+// Los próximos cursos con algún aviso o sin su personal completo: el contador de la pestaña.
+export const coursesToReview = (plan: Plan, today: string) =>
+  plan.courses.filter(c => isShort(plan, c, today) || courseAlerts(plan, c, today).length).length;
 
 // Lugares sin cubrir. Se suma por puesto: que sobre gente en uno no tapa lo que falta en otro.
 export const missing = (plan: Plan, course: Course) => peopleNeeded(course.needs.map(n => ({...n,
