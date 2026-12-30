@@ -2,11 +2,12 @@
 import {useState, type FormEvent} from "react";
 import {Link, useNavigate, useParams, useSearchParams} from "react-router";
 import type {FullPlan} from "./Event";
+import {Back} from "./Back";
 import {clashOf, guestId, guestName, isGuest, knownGuests} from "./lib/assign";
 import {ARRIVE, courseInput, dayUniform, isLead, moveStart, STATES, UNIFORMS, type Course, type State} from "./lib/courses";
 import {loadPlan, saveCourse} from "./lib/supabase";
 import {edgeTime, SLOTS_PER_DAY, today} from "./lib/week";
-import {field, onCard, primary} from "./ui";
+import {field, link, onCard, primary, secondary} from "./ui";
 import {useData} from "./useData";
 
 const edges = (from: number, to: number) => Array.from({length: to - from + 1}, (_, i) => from + i);
@@ -24,11 +25,11 @@ export function CourseForm() {
   if (!data.roles.length) return <p>Primero crea los puestos en <Link to="/admin" className="underline">Admin</Link>.</p>;
   const day = params.get("fecha") ?? "", state = STATES.find(s => s === params.get("estado"));
   return <Fields key={course?.id} plan={data} course={course} copy={data.courses.find(c => c.id === params.get("de"))}
-    day={/^\d{4}-\d{2}-\d{2}$/.test(day) && day >= today() ? day : ""} state={state} />;
+    back={id ? `/eventos/${id}` : params.get("de") ? `/eventos/${params.get("de")}` : `/?dia=${day}`} day={/^\d{4}-\d{2}-\d{2}$/.test(day) && day >= today() ? day : ""} state={state} />;
 }
 
 // copy: el evento que se duplica; se copia todo menos la fecha, el código y lo ya confirmado.
-function Fields({plan, course, copy, day, state}: {plan: FullPlan; course?: Course; copy?: Course; day: string; state?: State}) {
+function Fields({plan, course, copy, day, back, state}: {back: string; plan: FullPlan; course?: Course; copy?: Course; day: string; state?: State}) {
   const navigate = useNavigate(), {courses, roles} = plan, base = course ?? copy;
   // El id se elige aquí: si falla a la mitad y se reintenta, no se crea dos veces.
   const [id] = useState(() => course?.id ?? crypto.randomUUID());
@@ -93,6 +94,7 @@ function Fields({plan, course, copy, day, state}: {plan: FullPlan; course?: Cour
 
   return (
     <form onSubmit={submit} className="grid gap-4 lg:max-w-3xl lg:grid-cols-2 lg:gap-x-6">
+      <div className="-mb-2 grid lg:col-span-2"><Back to={back}>{base ? "Evento" : "Calendario"}</Back></div>
       <h2 className="lg:col-span-2 font-display text-4xl font-extrabold leading-none">{course ? "Editar evento" : "Nuevo evento"}</h2>
       <div role="group" aria-label="Estado" className="grid grid-cols-2 gap-1 rounded-xl bg-soft p-1 lg:col-span-2 lg:max-w-sm">
         {STATES.filter(s => s !== "Cancelado").map(s => (
@@ -177,6 +179,9 @@ function Fields({plan, course, copy, day, state}: {plan: FullPlan; course?: Cour
         </ul>
       </fieldset>
       {error && <p role="alert" className="text-flame lg:col-span-2">{error}</p>}
-      <button className={`${primary} lg:col-span-2 lg:justify-self-start`} disabled={busy}>{busy ? "Guardando…" : course ? "Guardar cambios" : "Crear evento"}</button>
+      <div className="grid grid-cols-2 gap-3 lg:col-span-2 lg:flex">
+        <Link to={back} className={`${secondary} ${link}`}>Descartar</Link>
+        <button className={primary} disabled={busy}>{busy ? "Guardando…" : course ? "Guardar cambios" : "Crear evento"}</button>
+      </div>
     </form>);
 }

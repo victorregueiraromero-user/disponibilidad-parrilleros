@@ -17,6 +17,8 @@
   --color-go-hi: #4fb86b;   /* al pasar el puntero (bg sobre él: 6.9:1) */
   --color-go-lo: #349c50;   /* al presionar (bg sobre él: 4.9:1) */
   --color-anchor: #1e3a26;  /* inicio marcado en la grilla */
+  --color-ember: #e9a23b;   /* ámbar brasa: días y etiquetas con evento, con texto bg encima (8:1) */
+  --color-ember-lo: #3d2f1b; /* el mismo, apagado: solo tentativos, con texto ink */
   --color-acc: #d2001b;     /* rojo SMP: logo y contador de pendientes, con texto blanco */
   --color-flame: #ff5a68;   /* rojo claro: mensajes de error sobre el fondo oscuro */
 }
