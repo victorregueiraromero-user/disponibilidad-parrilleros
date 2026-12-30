@@ -3,10 +3,12 @@ import {useState} from "react";
 import type {Plan} from "./lib/assign";
 import {report, type Period} from "./lib/export";
 import {deliver, type Format} from "./lib/files";
+import {weekLabel} from "./lib/week";
 import {onCard, primary, secondary} from "./ui";
 
 const FORMATS: [Format, string][] = [["png", "Imagen"], ["pdf", "PDF"], ["xlsx", "Excel"]];
 
+// main: en la semana, donde es la acción principal y las fechas ya están a la vista.
 export function Share({plan, period, date, main}: {plan: Plan; period: Period; date: string; main?: boolean}) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState<Format | null>(null);
@@ -25,7 +27,7 @@ export function Share({plan, period, date, main}: {plan: Plan; period: Period; d
 
   return (
     <div className="grid gap-2">
-      <button type="button" aria-expanded={open} className={main ? primary : secondary} onClick={() => setOpen(!open)}>Compartir {period === "dia" ? "día" : "semana"}</button>
+      <button type="button" aria-expanded={open} className={main ? primary : secondary} onClick={() => setOpen(!open)}>Compartir {period === "dia" ? "día" : "semana"}{period === "semana" && !main && <span className="font-normal text-mut"> {weekLabel(date)}</span>}</button>
       {open && (
         <div className="grid grid-cols-3 gap-2 animate-[rise_.2s_ease-out]">
           {FORMATS.map(([f, label]) => (

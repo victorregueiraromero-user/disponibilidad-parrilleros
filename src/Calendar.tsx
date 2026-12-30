@@ -80,6 +80,7 @@ export function Month() {
           {data === "error" && <p role="alert" className="text-flame">No se pudo cargar. Recarga la página.</p>}
           {plan && (list.length ? <ul className="grid gap-3">{list.map(c => <EventCard key={c.id} plan={plan} course={c} />)}</ul> : <p className="text-mut">Sin eventos.</p>)}
           {plan && list.some(c => c.status === "Confirmado") && <Share key={day} plan={plan} period="dia" date={day} />}
+          {plan && weekCourses(plan, mondayOf(day)).length > 0 && <Share key={mondayOf(day)} plan={plan} period="semana" date={mondayOf(day)} />}
         </section>
       </div>
     </div>);
