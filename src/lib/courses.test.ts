@@ -1,35 +1,28 @@
 import {describe, expect, it} from "vitest";
-import {courseDetails, courseInput, coursesWithNeeds, courseWhen, dayUniform, isLead, moveStart, myCourses, peopleNeeded, splitCourses} from "./courses";
+import {arrival, courseDetails, courseInput, coursesWithNeeds, courseWhen, dayUniform, isLead, moveStart, peopleNeeded} from "./courses";
+import {edgeTime} from "./week";
 
-const row = (id: string, date: string, from_edge = 4) => ({id, name: id, place: "Centro", date, from_edge, to_edge: 12, pax: null, code: null, uniform: null});
+const row = (id: string, date: string, from_edge = 4) => ({id, name: id, place: "Centro", date, from_edge, to_edge: 12, pax: null, code: null, uniform: null,
+  status: "Confirmado" as const, arrive_before: 0, contact: null, contact_phone: null});
 const roles = [{id: "i", name: "Instructor"}, {id: "h", name: "Ayudante"}];
-const need = (course_id: string, role_id: string, count: number) => ({course_id, role_id, count, guest: null});
+const need = (course_id: string, role_id: string, count: number) => ({course_id, role_id, count, guest: null, confirmed: false});
 
 describe("cursos", () => {
   it("van por fecha y hora, cada uno con sus puestos", () => {
     const list = coursesWithNeeds([row("c", "2027-02-07"), row("b", "2027-01-09", 8), row("a", "2027-01-09")], [need("a", "i", 1), need("a", "h", 2), need("c", "h", 1)], roles);
     expect(list.map(c => c.id)).toEqual(["a", "b", "c"]);
-    expect(list[0].needs).toEqual([{roleId: "h", role: "Ayudante", count: 2, guest: null}, {roleId: "i", role: "Instructor", count: 1, guest: null}]);
+    expect(list[0].needs).toEqual([{roleId: "h", role: "Ayudante", count: 2, guest: null, confirmed: false}, {roleId: "i", role: "Instructor", count: 1, guest: null, confirmed: false}]);
     expect(peopleNeeded(list[0].needs)).toBe(3);
-  });
-
-  it("el de hoy está entre los próximos; los anteriores van del más reciente al más viejo", () => {
-    const list = coursesWithNeeds([row("viejo", "2026-11-01"), row("ayer", "2026-12-25"), row("hoy", "2026-12-26"), row("luego", "2027-01-09")], [], roles);
-    const {next, past} = splitCourses(list, "2026-12-26");
-    expect(next.map(c => c.id)).toEqual(["hoy", "luego"]);
-    expect(past.map(c => c.id)).toEqual(["ayer", "viejo"]);
-  });
-
-  it("los míos: solo aquellos a los que voy, con mi puesto, por fecha y hora", () => {
-    const list = myCourses([row("c", "2027-02-07"), row("ajeno", "2027-01-08"), row("b", "2027-01-09", 8), row("a", "2027-01-09")],
-      [{course_id: "c", role_id: "i"}, {course_id: "a", role_id: "h"}, {course_id: "b", role_id: "h"}, {course_id: "pasado", role_id: "i"}], roles);
-    expect(list.map(c => [c.id, c.role])).toEqual([["a", "Ayudante"], ["b", "Ayudante"], ["c", "Instructor"]]);
-    expect(myCourses([row("ajeno", "2027-01-08")], [], roles)).toEqual([]);
   });
 
   it("dice cuándo es, con el día de la semana correcto", () => {
     expect(courseWhen(row("a", "2027-01-09"))).toBe("Sáb 9 ene, 10:00 a 14:00");
     expect(courseWhen(row("a", "2027-02-07"))).toBe("Dom 7 feb, 10:00 a 14:00");
+  });
+
+  it("la llegada va antes del inicio, incluso antes de las 8:00", () => {
+    expect(edgeTime(arrival({from_edge: 9, arrive_before: 60}))).toBe("11:30");
+    expect(edgeTime(arrival({from_edge: 1, arrive_before: 120}))).toBe("6:30");
   });
 
   it("al mover el inicio conserva la duración, hasta las 24:00", () => {
@@ -38,12 +31,13 @@ describe("cursos", () => {
   });
 
   it("no acepta nombre o lugar vacíos, fechas inválidas ni un final antes del inicio", () => {
-    const ok = {name: " Parrilla ", place: "Centro", date: "2027-01-09", from_edge: 4, to_edge: 12, pax: 40, code: " gdlp393 ", uniform: "Verde"};
+    const ok = {name: " Parrilla ", place: "Centro", date: "2027-01-09", from_edge: 4, to_edge: 12, pax: 40, code: " gdlp393 ", uniform: "Verde", status: "Tentativo", arrive_before: 60, contact: "Luz", contact_phone: "33 1234 5678"};
     expect(courseInput.parse(ok).name).toBe("Parrilla");
     expect(courseInput.parse(ok).code).toBe("GDLP393");
     expect(courseInput.safeParse({...ok, pax: null, code: null, uniform: null}).success).toBe(true);
     for (const bad of [{name: "  "}, {place: ""}, {name: "a".repeat(61)}, {place: "a".repeat(81)}, {date: ""}, {date: "2027-02-30"}, {to_edge: 4}, {to_edge: 33},
-      {pax: 0}, {pax: 10000}, {pax: 1.5}, {code: " "}, {code: "a".repeat(21)}, {uniform: "Rojo"}])
+      {pax: 0}, {pax: 10000}, {pax: 1.5}, {code: " "}, {code: "a".repeat(21)}, {uniform: "Rojo"},
+      {status: "Otro"}, {arrive_before: 45}, {arrive_before: 270}, {contact: " "}, {contact_phone: "1".repeat(21)}])
       expect(courseInput.safeParse({...ok, ...bad}).success).toBe(false);
   });
 

@@ -2,8 +2,8 @@ import {createClient} from "@supabase/supabase-js";
 import {z} from "zod";
 import {teamRow, teamWeek, type Person} from "./team";
 import {idRow, nameSchema, pendingRequests, people, profileRow, requestRow, type Access, type Person as Member, type Request} from "./access";
-import {assignmentRow, guestName, historyFrom, weekSlotsRow, withGuests, type Assignment, type Plan, type WeekSlots} from "./assign";
-import {courseColumns, courseInput, courseRow, coursesWithNeeds, myCourses, needRow, type Course, type CourseInput, type MyCourse} from "./courses";
+import {assignmentRow, guestId, guestName, nameKey, historyFrom, weekSlotsRow, withGuests, type Assignment, type Plan, type WeekSlots} from "./assign";
+import {courseColumns, courseInput, courseRow, coursesWithNeeds, needRow, type Course, type CourseInput, type State} from "./courses";
 import {memberRoleRow, roleName, roleRow, rolesWithPeople, type Role} from "./roles";
 import {mondayOf, savedSlots, today, toSaved} from "./week";
 
@@ -81,6 +81,13 @@ export async function loadHistory(userId: string, monday: string): Promise<{week
     .lt("week_start", monday).order("week_start", {ascending: false}).limit(12);
   if (error) throw error;
   return historyRow.array().parse(data).map(r => ({week: r.week_start, slots: r.slots}));
+}
+
+// Las dos semanas que cada quien tiene que tener cargadas, y si ya lo están.
+export async function loadLoaded(userId: string, weeks: string[]): Promise<string[]> {
+  const {data, error} = await supabase.from("availability").select("week_start, slots").eq("user_id", userId).in("week_start", weeks);
+  if (error) throw error;
+  return historyRow.array().parse(data).filter(r => r.slots.length).map(r => r.week_start);
 }
 
 // La base solo acepta la semana en curso y la próxima, y solo de miembros aceptados (RLS).
@@ -170,10 +177,10 @@ async function readAll(page: (from: number, to: number) => PromiseLike<{data: un
 }
 
 // Todos los cursos con lo que pide cada uno, y los puestos que existen. Solo para quien organiza (RLS).
-export async function loadCourses(): Promise<{courses: Course[]; roles: {id: string; name: string}[]}> {
+async function loadCourses(): Promise<{courses: Course[]; roles: {id: string; name: string}[]}> {
   const [courses, needs, roles] = await Promise.all([
     readAll((a, b) => supabase.from("courses").select(courseColumns).order("id").range(a, b)),
-    readAll((a, b) => supabase.from("course_needs").select("course_id, role_id, count, guest").order("course_id").order("role_id").range(a, b)),
+    readAll((a, b) => supabase.from("course_needs").select("course_id, role_id, count, guest, confirmed").order("course_id").order("role_id").range(a, b)),
     supabase.from("roles").select("id, name").order("name"),
   ]);
   if (roles.error) throw roles.error;
@@ -182,9 +189,11 @@ export async function loadCourses(): Promise<{courses: Course[]; roles: {id: str
 }
 
 // Crea o cambia un curso; counts es cuántas personas por puesto (0: no lo pide). Se puede reintentar con el mismo id.
+// lead es el Maestro Parrillero: sin guest no se toca quién va, porque lo cubre alguien con cuenta.
 // Primero quita los puestos que ya no pide: si alguno tiene gente asignada la base no deja (23503), y devuelve
 // false sin haber cambiado nada.
-export async function saveCourse(id: string, input: CourseInput, counts: Record<string, number>): Promise<boolean> {
+export async function saveCourse(id: string, input: CourseInput, counts: Record<string, number>,
+  lead?: {roleId: string; confirmed: boolean; guest?: string | null; phone?: string}): Promise<boolean> {
   const row = {id, ...courseInput.parse(input)};
   const removed = Object.keys(counts).filter(r => !counts[r]);
   const needs = Object.keys(counts).filter(r => counts[r]).map(r => ({course_id: id, role_id: r, count: counts[r]}));
@@ -201,7 +210,34 @@ export async function saveCourse(id: string, input: CourseInput, counts: Record<
   if (course.error) throw course.error;
   const {error} = await supabase.from("course_needs").upsert(needs);
   if (error) throw error;
+  if (lead) {
+    const guest = lead.guest ? guestName.parse(lead.guest) : lead.guest;
+    const saved = await supabase.from("course_needs").update({confirmed: lead.confirmed, ...guest === undefined ? {} : {guest}})
+      .eq("course_id", id).eq("role_id", lead.roleId);
+    if (saved.error) throw saved.error;
+    if (guest) await savePhone(guest, lead.phone ?? "");
+  }
   return true;
+}
+
+const phoneRow = z.object({key: z.string(), phone: z.string()});
+
+async function savePhone(guest: string, phone: string) {
+  const key = nameKey(guest), number = phone.trim();
+  const {error} = number
+    ? await supabase.from("guest_phones").upsert({key, phone: number})
+    : await supabase.from("guest_phones").delete().eq("key", key);
+  if (error) throw error;
+}
+
+export async function setState(id: string, status: State) {
+  const {error} = await supabase.from("courses").update({status}).eq("id", id);
+  if (error) throw error;
+}
+
+export async function setConfirmed(courseId: string, roleId: string, confirmed: boolean) {
+  const {error} = await supabase.from("course_needs").update({confirmed}).eq("course_id", courseId).eq("role_id", roleId);
+  if (error) throw error;
 }
 
 // Borra también lo que pide y sus asignaciones.
@@ -216,16 +252,19 @@ const loadSlots = async (from: string, to: string, ids?: string[]): Promise<Week
 }));
 
 // Los cursos con quién va a cada uno y lo necesario para los avisos. Solo para quien organiza (RLS).
-export async function loadPlan(): Promise<Plan> {
-  const [{courses}, assignments, weeks, profiles] = await Promise.all([
+export async function loadPlan(): Promise<Plan & {roles: {id: string; name: string}[]}> {
+  const [{courses, roles}, assignments, weeks, profiles, phones] = await Promise.all([
     loadCourses(),
     readAll((a, b) => supabase.from("assignments").select("course_id, user_id, role_id").order("course_id").order("user_id").range(a, b)),
     loadSlots(mondayOf(today()), "9999-12-31"),
     supabase.from("profiles").select("id, name"),
+    readAll((a, b) => supabase.from("guest_phones").select("key, phone").order("key").range(a, b)),
   ]);
   if (profiles.error) throw profiles.error;
-  return withGuests({courses, assignments: assignmentRow.array().parse(assignments), weeks,
-    names: Object.fromEntries(requestRow.array().parse(profiles.data).map(p => [p.id, p.name]))});
+  const plan = withGuests({courses, assignments: assignmentRow.array().parse(assignments), weeks,
+    names: Object.fromEntries(requestRow.array().parse(profiles.data).map(p => [p.id, p.name])),
+    phones: Object.fromEntries(phoneRow.array().parse(phones).map(p => [guestId(p.key), p.phone]))});
+  return {...plan, roles};
 }
 
 // Quienes saben hacer un puesto, con los horarios que hacen falta para saber si pueden en esa fecha.
@@ -257,17 +296,6 @@ export async function setGuest(courseId: string, roleId: string, name: string): 
 }
 
 export async function clearGuest(courseId: string, roleId: string) {
-  const {error} = await supabase.from("course_needs").update({guest: null}).eq("course_id", courseId).eq("role_id", roleId);
+  const {error} = await supabase.from("course_needs").update({guest: null, confirmed: false}).eq("course_id", courseId).eq("role_id", roleId);
   if (error) throw error;
-}
-
-// Los próximos cursos de quien entró. Se filtra por persona porque quien organiza lee las asignaciones de todos.
-export async function loadMyCourses(userId: string): Promise<MyCourse[]> {
-  const [courses, mine, roles] = await Promise.all([
-    readAll((a, b) => supabase.from("courses").select(courseColumns).gte("date", today()).order("id").range(a, b)),
-    readAll((a, b) => supabase.from("assignments").select("course_id, user_id, role_id").eq("user_id", userId).order("course_id").range(a, b)),
-    supabase.from("roles").select("id, name"),
-  ]);
-  if (roles.error) throw roles.error;
-  return myCourses(courseRow.array().parse(courses), assignmentRow.array().parse(mine), roleRow.array().parse(roles.data));
 }
