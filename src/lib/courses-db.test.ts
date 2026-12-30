@@ -7,7 +7,7 @@ const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")
 const OWNER = id(1), ADMIN = id(2), ANA = id(3), BETO = id(4), PENDING = id(5);
 const COOK = id(11), HELPER = id(12), UNUSED = id(13);
 const BASIC = id(21), SMOKED = id(22);
-const TABLES = ["roles", "member_roles", "courses", "course_needs", "assignments"];
+const TABLES = ["roles", "member_roles", "courses", "course_needs", "assignments", "guest_phones"];
 const DENIED = /permission denied/, RLS = /row-level security/;
 
 const db = new PGlite();
@@ -35,7 +35,8 @@ beforeAll(async () => {
     insert into member_roles values ('${ANA}', '${COOK}'), ('${BETO}', '${HELPER}');
     insert into courses values ('${BASIC}', 'Parrilla básica', 'Centro', '2027-01-09', 4, 12), ('${SMOKED}', 'Ahumados', 'Norte', '2027-02-07', 2, 14);
     insert into course_needs values ('${BASIC}', '${COOK}', 1), ('${BASIC}', '${HELPER}', 2), ('${SMOKED}', '${HELPER}', 1);
-    insert into assignments values ('${BASIC}', '${ANA}', '${COOK}'), ('${SMOKED}', '${BETO}', '${HELPER}');`);
+    insert into assignments values ('${BASIC}', '${ANA}', '${COOK}'), ('${SMOKED}', '${BETO}', '${HELPER}');
+    insert into guest_phones values ('juan', '33 1234 5678');`);
 }, 30_000);
 afterAll(() => db.close());
 
@@ -51,7 +52,6 @@ async function as(user: string | null, ...queries: string[]) {
     await db.exec("rollback");
   }
 }
-const ids = async (user: string, sql: string) => (await as(user, sql)).rows.map(r => Object.values(r)[0]).sort();
 
 const INSERTS: Record<string, string> = {
   roles: `insert into roles (name) values ('Parrillero')`,
@@ -59,11 +59,12 @@ const INSERTS: Record<string, string> = {
   courses: `insert into courses (name, place, date, from_edge, to_edge) values ('Cortes', 'Centro', '2027-03-06', 0, 28)`,
   course_needs: `insert into course_needs values ('${SMOKED}', '${COOK}', 1)`,
   assignments: `insert into assignments values ('${BASIC}', '${BETO}', '${HELPER}')`,
+  guest_phones: `insert into guest_phones values ('laura', '33')`,
 };
-const UPDATES = [`update roles set name = name || '!'`, `update courses set to_edge = 28`, `update course_needs set count = 5`];
+const UPDATES = [`update roles set name = name || '!'`, `update courses set to_edge = 28`, `update course_needs set count = 5`, `update guest_phones set phone = '1'`];
 const DELETES = [`delete from assignments`, `delete from member_roles`, `delete from courses`];
 
-test("las 5 tablas tienen RLS", async () => {
+test("las 6 tablas tienen RLS", async () => {
   const {rows} = await db.query<{relname: string}>(
     `select relname from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and relrowsecurity`);
   expect(rows.map(r => r.relname)).toEqual(expect.arrayContaining(TABLES));
@@ -85,17 +86,8 @@ describe("solicitud pendiente", () => {
 });
 
 describe("participante", () => {
-  test("ve solo los cursos a los que va", async () => {
-    expect(await ids(ANA, "select id from courses")).toEqual([BASIC]);
-    expect(await ids(BETO, "select id from courses")).toEqual([SMOKED]);
-  });
-  test("ve solo sus asignaciones y los puestos que sabe hacer", async () => {
-    expect(await ids(ANA, "select user_id from assignments")).toEqual([ANA]);
-    expect(await ids(ANA, "select user_id from member_roles")).toEqual([ANA]);
-  });
-  test("ve los nombres de los puestos, pero no lo que pide cada curso", async () => {
-    expect(await ids(ANA, "select name from roles")).toEqual(["Ayudante", "Instructor", "Sin usar"]);
-    expect((await as(ANA, "select * from course_needs")).rows).toEqual([]);
+  test.each(TABLES)("no lee nada de %s, aunque esté asignado", async t => {
+    for (const user of [ANA, BETO]) expect((await as(user, `select * from ${t}`)).rows).toEqual([]);
   });
   test.each(TABLES)("no agrega nada en %s", async t => {
     await expect(as(BETO, INSERTS[t])).rejects.toThrow(RLS);
@@ -106,7 +98,7 @@ describe("participante", () => {
 });
 
 describe.each([["admin", ADMIN], ["dueño", OWNER]])("%s", (_name, user) => {
-  test.each([["roles", 3], ["member_roles", 2], ["courses", 2], ["course_needs", 3], ["assignments", 2]])("ve todo %s", async (t, n) => {
+  test.each([["roles", 3], ["member_roles", 2], ["courses", 2], ["course_needs", 3], ["assignments", 2], ["guest_phones", 1]])("ve todo %s", async (t, n) => {
     expect((await as(user, `select * from ${t}`)).rows).toHaveLength(n);
   });
   test.each(TABLES)("agrega en %s", async t => {
@@ -168,9 +160,21 @@ describe("pax, código y uniforme", () => {
     for (const bad of ["pax = 0", "pax = 10000", "code = ''", `code = '${"a".repeat(21)}'`, "uniform = 'Rojo'"])
       await expect(set(ADMIN, bad)).rejects.toThrow(/check constraint/);
   });
-  test("quien participa los ve en sus cursos y no los cambia", async () => {
-    expect(await ids(ANA, "select uniform from courses")).toHaveLength(1);
+  test("quien participa no los cambia", async () => {
     expect((await set(ANA, "uniform = 'Negro'")).changed).toBe(0);
+  });
+});
+
+describe("estado, llegada y contacto", () => {
+  const set = (values: string) => as(ADMIN, `update courses set ${values} where id = '${BASIC}'`);
+
+  test("los eventos que ya existían quedan confirmados y sin llegada aparte", async () => {
+    expect((await as(ADMIN, "select status, arrive_before, contact, contact_phone from courses")).rows)
+      .toEqual(Array(2).fill({status: "Confirmado", arrive_before: 0, contact: null, contact_phone: null}));
+  });
+  test("acepta lo que manda la app y rechaza lo demás", async () => {
+    expect((await set("status = 'Tentativo', arrive_before = 90, contact = 'Luz', contact_phone = '33'")).changed).toBe(1);
+    for (const bad of ["status = 'Otro'", "arrive_before = 45", "arrive_before = 270", "contact = ''", "contact_phone = ''"]) await expect(set(bad)).rejects.toThrow(/check constraint/);
   });
 });
 

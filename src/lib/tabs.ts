@@ -1,15 +1,15 @@
-// Pestañas de abajo, solo para quien organiza: Inicio (sus horarios), Equipo (la disponibilidad), Cursos y Admin.
-// Quien participa solo tiene Inicio, así que no ve barra.
-export type Icon = "home" | "team" | "courses" | "admin";
+// Pestañas, solo para quien organiza: Calendario (los eventos), Equipo (la disponibilidad de todos), Mi horario y Admin.
+// Quien participa solo tiene su horario, así que no ve barra.
+export type Icon = "calendar" | "team" | "hours" | "admin";
 export type Tab = {to: string; label: string; icon: Icon; current: boolean};
 
 export function tabsFor(organizer: boolean, path: string): Tab[] {
   if (!organizer) return [];
-  const team = path.startsWith("/equipo"), courses = path.startsWith("/cursos"), admin = path.startsWith("/admin");
+  const team = path.startsWith("/equipo"), hours = path.startsWith("/horario"), admin = path.startsWith("/admin");
   return [
-    {to: "/", label: "Inicio", icon: "home", current: !team && !courses && !admin},
+    {to: "/", label: "Calendario", icon: "calendar", current: !team && !hours && !admin},
     {to: "/equipo", label: "Equipo", icon: "team", current: team},
-    {to: "/cursos", label: "Cursos", icon: "courses", current: courses},
+    {to: "/horario", label: "Mi horario", icon: "hours", current: hours},
     {to: "/admin", label: "Admin", icon: "admin", current: admin},
   ];
 }

@@ -1,15 +1,15 @@
 import {describe, expect, it} from "vitest";
-import {alertsOf, candidates, clashOf, courseAlerts, coursesToReview, guestId, guestName, historyFrom, isGuest, knownGuests, leadName, missing, personStatus, whyNot, withGuests, type Plan} from "./assign";
+import {alertsOf, candidates, clashOf, courseAlerts, coursesToReview, guestId, guestName, historyFrom, isGuest, knownGuests, leadName, missing, personStatus, weekCourses, whyNot, withGuests, type Plan} from "./assign";
 import type {Course} from "./courses";
 import {rangeToSlots} from "./week";
 
 // Miércoles 13 de enero de 2027, de 10:00 a 14:00. Su semana empieza el lunes 11.
 const course = (id: string, over: Partial<Course> = {}): Course =>
-  ({id, name: id, place: "Centro", date: "2027-01-13", from_edge: 4, to_edge: 12, pax: null, code: null, uniform: null, needs: [{roleId: "i", role: "Instructor", count: 1, guest: null}, {roleId: "h", role: "Ayudante", count: 2, guest: null}], ...over});
+  ({id, name: id, place: "Centro", date: "2027-01-13", from_edge: 4, to_edge: 12, pax: null, code: null, uniform: null, status: "Confirmado", arrive_before: 0, contact: null, contact_phone: null, needs: [{roleId: "i", role: "Instructor", count: 1, guest: null, confirmed: false}, {roleId: "h", role: "Ayudante", count: 2, guest: null, confirmed: false}], ...over});
 const wed = (from: number, to: number) => rangeToSlots({day: 2, from, to});
 const week = (user_id: string, week_start: string, slots: number[]) => ({user_id, week_start, slots});
 const go = (course_id: string, user_id: string, role_id = "h") => ({course_id, user_id, role_id});
-const plan = (over: Partial<Plan> = {}): Plan => ({courses: [course("a")], assignments: [], weeks: [], names: {}, ...over});
+const plan = (over: Partial<Plan> = {}): Plan => ({courses: [course("a")], assignments: [], weeks: [], names: {}, phones: {}, ...over});
 const TODAY = "2027-01-11";
 
 describe("quién puede", () => {
@@ -94,7 +94,7 @@ describe("antes de guardar", () => {
   it("no deja choques, puestos completos, repetidos ni cursos que cambiaron", () => {
     expect(whyNot(p, "a", "h", "2")).toBe("Ya va a b a esa hora.");
     expect(whyNot(p, "a", "i", "3")).toBe("Ese puesto ya está completo.");
-    expect(whyNot(p, "a", "h", "1")).toBe("Esa persona ya va a este curso.");
+    expect(whyNot(p, "a", "h", "1")).toBe("Esa persona ya va a este evento.");
     expect(whyNot(p, "borrado", "h", "3")).toContain("cambió");
     expect(whyNot(p, "a", "sin", "3")).toContain("cambió");
   });
@@ -131,7 +131,7 @@ describe("avisos", () => {
 });
 
 it("el nombre del Maestro Parrillero, solo si ya está asignado a ese curso", () => {
-  const needs = [{roleId: "m", role: "Maestro Parrillero", count: 1, guest: null}, {roleId: "h", role: "Ayudante", count: 2, guest: null}];
+  const needs = [{roleId: "m", role: "Maestro Parrillero", count: 1, guest: null, confirmed: false}, {roleId: "h", role: "Ayudante", count: 2, guest: null, confirmed: false}];
   const p = plan({courses: [course("a", {needs}), course("b", {needs})], assignments: [go("a", "x"), go("a", "y", "m"), go("b", "x")], names: {x: "Ana", y: "Beto"}});
   expect(leadName(p, p.courses[0])).toBe("Beto");
   expect(leadName(p, p.courses[1])).toBeUndefined();
@@ -140,7 +140,7 @@ it("el nombre del Maestro Parrillero, solo si ya está asignado a ese curso", ()
 
 describe("Maestro Parrillero sin cuenta", () => {
   const led = (id: string, guest: string | null, over: Partial<Course> = {}) =>
-    course(id, {needs: [{roleId: "m", role: "Maestro Parrillero", count: 1, guest}, {roleId: "h", role: "Ayudante", count: 2, guest: null}], ...over});
+    course(id, {needs: [{roleId: "m", role: "Maestro Parrillero", count: 1, guest, confirmed: false}, {roleId: "h", role: "Ayudante", count: 2, guest: null, confirmed: false}], ...over});
   const p = (...courses: Course[]) => withGuests(plan({courses}));
 
   it("es la misma persona con otras mayúsculas, acentos o espacios; la ñ sí cambia el nombre", () => {
@@ -171,5 +171,28 @@ describe("Maestro Parrillero sin cuenta", () => {
     expect(knownGuests(x, x.courses[0]).map(g => [g.name, g.times, g.clash])).toEqual(
       [["Juan Pérez", 2, undefined], ["Nueva", 1, undefined], ["Vieja", 1, undefined], ["Choca", 1, "b"]]);
     expect(knownGuests(p(led("a", null)), course("a"))).toEqual([]);
+  });
+});
+
+describe("llegada y estado", () => {
+  it("hay que poder desde la llegada; antes de las 8:00 no cuenta", () => {
+    const status = (over: Partial<Course>, slots: number[]) => personStatus(course("a", over), [week("x", "2027-01-11", slots)]).status;
+    expect(status({arrive_before: 60}, wed(4, 12))).toBe("Puede un rato");
+    expect(status({arrive_before: 60}, wed(2, 12))).toBe("Puede");
+    expect(status({from_edge: 0, arrive_before: 60}, wed(0, 12))).toBe("Puede");
+  });
+  it("la llegada también choca con otro evento", () => {
+    const next = course("b", {from_edge: 12, to_edge: 20, arrive_before: 30}), courses = [course("a"), next];
+    expect(clashOf({courses, assignments: [go("a", "x")]}, next, "x")?.id).toBe("a");
+    expect(clashOf({courses, assignments: [go("b", "x")]}, courses[0], "x")?.id).toBe("b");
+  });
+  it("un evento cancelado no choca, no avisa ni suma al mes", () => {
+    const p = plan({courses: [course("a"), course("b", {status: "Cancelado"})], assignments: [go("a", "x"), go("b", "x")]});
+    expect(coursesToReview(p, TODAY)).toBe(0);
+    expect(candidates({...p, assignments: [go("b", "x")]}, p.courses[0], ["x"], [])[0]).toMatchObject({month: 0, clash: undefined});
+  });
+  it("la semana lleva solo los confirmados", () => {
+    const p = plan({courses: [course("a"), course("b", {status: "Tentativo"}), course("c", {status: "Cancelado"}), course("d", {date: "2027-01-18"})]});
+    expect(weekCourses(p, "2027-01-11").map(c => c.id)).toEqual(["a"]);
   });
 });

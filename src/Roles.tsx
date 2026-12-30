@@ -1,4 +1,4 @@
-// Quien organiza crea los puestos de los cursos y marca quién sabe hacer cada uno.
+// Quien organiza crea los puestos de los eventos y marca quién sabe hacer cada uno.
 import {useEffect, useState, type FormEvent} from "react";
 import {roleExists, roleName, togglePerson, type Role} from "./lib/roles";
 import {createRole, deleteRole, loadRoles, setMemberRole} from "./lib/supabase";
@@ -78,7 +78,7 @@ export function Roles() {
       if (await deleteRole(id)) {
         update(rs => rs.filter(r => r.id !== id));
         setOpen(null);
-      } else setError("No se puede borrar: un curso lo usa.");
+      } else setError("No se puede borrar: un evento lo usa.");
     } catch {
       setError(FAILED);
     }

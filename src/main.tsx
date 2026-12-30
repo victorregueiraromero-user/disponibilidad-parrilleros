@@ -1,6 +1,6 @@
 import {StrictMode, useEffect, useState} from "react";
 import {createRoot} from "react-dom/client";
-import {HashRouter, Routes, Route, useLocation} from "react-router";
+import {HashRouter, Navigate, Routes, Route, useLocation} from "react-router";
 import type {Session} from "@supabase/supabase-js";
 import "./styles.css";
 import {step, type Access} from "./lib/access";
@@ -8,9 +8,9 @@ import {z} from "zod";
 import {loadAccess, supabase} from "./lib/supabase";
 import {Login, Pending, RequestForm} from "./Access";
 import {Admin} from "./Admin";
+import {Month, Week} from "./Calendar";
 import {CourseForm} from "./CourseForm";
-import {CoursePage, Courses} from "./Courses";
-import {Export} from "./Export";
+import {EventPage} from "./Event";
 import {Home} from "./Home";
 import {TabBar} from "./Tabs";
 import {Team} from "./Team";
@@ -56,16 +56,17 @@ function Content({session}: {session: Session | null | undefined}) {
   return (<>
     <TabBar access={access} />
     <Routes>
-      <Route path="/" element={<Home access={access} userId={userId!} />} />
+      <Route path="/" element={access.organizer ? <Month /> : <Home access={access} userId={userId!} />} />
+      {access.organizer && <Route path="/semana" element={<Week />} />}
+      {access.organizer && <Route path="/semana/:monday" element={<Week />} />}
+      {access.organizer && <Route path="/eventos/nuevo" element={<CourseForm />} />}
+      {access.organizer && <Route path="/eventos/:id" element={<EventPage />} />}
+      {access.organizer && <Route path="/eventos/:id/editar" element={<CourseForm />} />}
       {access.organizer && <Route path="/equipo" element={<Team />} />}
       {access.organizer && <Route path="/equipo/:monday" element={<Team />} />}
-      {access.organizer && <Route path="/cursos" element={<Courses />} />}
-      {access.organizer && <Route path="/cursos/nuevo" element={<CourseForm />} />}
-      {access.organizer && <Route path="/cursos/exportar" element={<Export />} />}
-      {access.organizer && <Route path="/cursos/exportar/:date" element={<Export />} />}
-      {access.organizer && <Route path="/cursos/:id" element={<CoursePage />} />}
-      {access.organizer && <Route path="/cursos/:id/editar" element={<CourseForm />} />}
+      {access.organizer && <Route path="/horario" element={<Home access={access} userId={userId!} />} />}
       {access.organizer && <Route path="/admin" element={<Admin access={access} userId={userId!} />} />}
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
     {/* Espacio para que la barra fija del celular no tape el final de la pantalla. */}
     {access.organizer && <div aria-hidden="true" className="h-20 lg:hidden" />}

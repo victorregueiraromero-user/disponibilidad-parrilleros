@@ -4,15 +4,15 @@ import {Link, useParams} from "react-router";
 import {DAYS, addDays, dayDate, edgeTime, editableWeeks, mondayOf, today, weekLabel} from "./lib/week";
 import {BANDS, bandWho, heat, type Band, type Person} from "./lib/team";
 import {loadTeam} from "./lib/supabase";
+import {Arrow} from "./Arrow";
+import {link, onCard, round} from "./ui";
 
-const round = "grid size-11 shrink-0 place-items-center rounded-full bg-soft transition duration-150 hover:bg-raise active:scale-[.95]";
 const first = (name: string) => name.split(" ")[0];
 const names = (xs: string[]) => xs.length > 1 ? `${xs.slice(0, -1).join(", ")} y ${xs.at(-1)}` : xs.join("");
+// El mensaje de WhatsApp para quienes no han cargado; se elige a quién mandarlo ahí mismo.
+const reminder = (monday: string, who: string[]) =>
+  `Falta cargar su disponibilidad del ${weekLabel(monday)}: ${names(who)}. Entren aquí: ${location.origin}${location.pathname}`;
 const span = (b: Band) => `${edgeTime(b.from)} a ${edgeTime(b.to)}`;
-
-function Arrow({d}: {d: string}) {
-  return <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
-}
 
 // Quiénes pueden en una franja, con sus horas, y quiénes no.
 function Who({people, day, band}: {people: Person[]; day: number; band: Band}) {
@@ -75,9 +75,11 @@ export function Team() {
   return (
     <div className="grid gap-4">
       {header}
-      <p className="rounded-xl bg-soft px-3 py-2.5 text-sm">
-        {total - missing.length} de {total} ya cargaron{missing.length ? <span className="text-mut">. Faltan {names(missing)}.</span> : "."}
-      </p>
+      <div className="flex items-center gap-3 rounded-xl bg-soft px-3 py-2.5 text-sm">
+        <p className="min-w-0 flex-1">{total - missing.length} de {total} ya cargaron{missing.length ? <span className="text-mut">. Faltan {names(missing)}.</span> : "."}</p>
+        {missing.length > 0 && monday >= current && (
+          <a href={`https://wa.me/?text=${encodeURIComponent(reminder(monday, missing))}`} target="_blank" rel="noreferrer" className={`${onCard} ${link} shrink-0`}>Recordar</a>)}
+      </div>
       <div className="grid grid-cols-2 gap-1 rounded-xl bg-soft p-1 lg:max-w-sm">
         {([["dia", "Día por día"], ["semana", "Toda la semana"]] as const).map(([v, label]) => (
           <button key={v} type="button" aria-pressed={v === view} onClick={() => setView(v)}

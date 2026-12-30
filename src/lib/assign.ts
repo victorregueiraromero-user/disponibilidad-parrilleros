@@ -1,6 +1,6 @@
 // Quién puede ir a un curso y qué avisos hay. Se calcula al abrir la app y no se guarda, así no queda desactualizado.
 import {z} from "zod";
-import {isLead, peopleNeeded, type Course} from "./courses";
+import {arrival, isLead, peopleNeeded, type Course} from "./courses";
 import {bandHours} from "./team";
 import {addDays, habitual, mondayOf, savedSlots, SLOTS_PER_DAY} from "./week";
 
@@ -10,7 +10,9 @@ export type Assignment = z.infer<typeof assignmentRow>;
 export type WeekSlots = z.infer<typeof weekSlotsRow>;
 
 // weeks: los horarios de la semana en curso en adelante; con ellos se sabe quién ya no puede.
-export type Plan = {courses: Course[]; assignments: Assignment[]; weeks: WeekSlots[]; names: Record<string, string>};
+// phones: el teléfono de cada maestro sin cuenta, por su id.
+export type Plan = {courses: Course[]; assignments: Assignment[]; weeks: WeekSlots[]; names: Record<string, string>;
+  phones: Record<string, string>};
 
 // Un Maestro Parrillero sin cuenta es solo un nombre escrito en el curso. En el plan va como una asignación más, con un
 // id hecho del nombre: así cuentan igual los lugares, los choques y los avisos. Mayúsculas, acentos y espacios de más
@@ -47,13 +49,15 @@ export function knownGuests(plan: Plan, course: Course): {id: string; name: stri
 export const STATUS = ["Puede", "Suele poder", "Puede un rato", "Suele no poder", "Sin horarios", "No puede"] as const;
 export type Status = (typeof STATUS)[number];
 
-type When = Pick<Course, "date" | "from_edge" | "to_edge">;
+// Hay que estar libre desde la hora de llegada. Antes de las 8:00 no se cargan horarios, así que cuenta desde las 8:00.
+type When = Pick<Course, "date" | "from_edge" | "to_edge" | "arrive_before">;
+const startOf = (c: When) => Math.max(0, arrival(c));
 const dayOf = (date: string) => (new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7;
-const hoursIn = (slots: number[], c: When) => bandHours(slots, dayOf(c.date), {from: c.from_edge, to: c.to_edge});
+const hoursIn = (slots: number[], c: When) => bandHours(slots, dayOf(c.date), {from: startOf(c), to: c.to_edge});
 
 function covers(slots: number[], c: When): boolean {
   const set = new Set(slots), start = dayOf(c.date) * SLOTS_PER_DAY;
-  for (let e = c.from_edge; e < c.to_edge; e++) if (!set.has(start + e)) return false;
+  for (let e = startOf(c); e < c.to_edge; e++) if (!set.has(start + e)) return false;
   return true;
 }
 
@@ -74,10 +78,11 @@ export function personStatus(course: When, weeks: WeekSlots[]): {status: Status;
 }
 
 // Otro curso de la persona a la misma hora. Si uno termina cuando empieza el otro, no chocan.
-export function clashOf(plan: Pick<Plan, "courses" | "assignments">, course: Course, userId: string): Course | undefined {
+export function clashOf(plan: Pick<Plan, "courses" | "assignments">, course: When & Pick<Course, "id" | "status">, userId: string): Course | undefined {
+  if (course.status === "Cancelado") return;
   const mine = new Set(plan.assignments.filter(a => a.user_id === userId).map(a => a.course_id));
-  return plan.courses.find(c => c.id !== course.id && mine.has(c.id) && c.date === course.date
-    && c.from_edge < course.to_edge && course.from_edge < c.to_edge);
+  return plan.courses.find(c => c.id !== course.id && mine.has(c.id) && c.status !== "Cancelado" && c.date === course.date
+    && arrival(c) < course.to_edge && arrival(course) < c.to_edge);
 }
 
 export type Candidate = {id: string; name: string; status: Status; hours: string[]; clash?: string; month: number};
@@ -86,7 +91,7 @@ export type Candidate = {id: string; name: string; status: Status; hours: string
 // Quien va a otro curso a esa hora queda al final y no se puede elegir.
 export function candidates(plan: Plan, course: Course, able: string[], weeks: WeekSlots[]): Candidate[] {
   const here = new Set(plan.assignments.filter(a => a.course_id === course.id).map(a => a.user_id));
-  const month = new Set(plan.courses.filter(c => c.date.slice(0, 7) === course.date.slice(0, 7)).map(c => c.id));
+  const month = new Set(plan.courses.filter(c => c.status !== "Cancelado" && c.date.slice(0, 7) === course.date.slice(0, 7)).map(c => c.id));
   return able.filter(id => !here.has(id)).map(id => ({
     id, name: plan.names[id] ?? "",
     ...personStatus(course, weeks.filter(w => w.user_id === id)),
@@ -100,9 +105,9 @@ export function candidates(plan: Plan, course: Course, able: string[], weeks: We
 export function whyNot(plan: Plan, courseId: string, roleId: string, userId: string): string | null {
   const course = plan.courses.find(c => c.id === courseId);
   const need = course?.needs.find(n => n.roleId === roleId);
-  if (!course || !need) return "El curso cambió. Revísalo de nuevo.";
+  if (!course || !need) return "El evento cambió. Revísalo de nuevo.";
   const here = plan.assignments.filter(a => a.course_id === courseId);
-  if (here.some(a => a.user_id === userId)) return "Esa persona ya va a este curso.";
+  if (here.some(a => a.user_id === userId)) return "Esa persona ya va a este evento.";
   if (here.filter(a => a.role_id === roleId).length >= need.count) return "Ese puesto ya está completo.";
   const clash = clashOf(plan, course, userId);
   return clash ? `Ya va a ${clash.name} a esa hora.` : null;
@@ -110,9 +115,9 @@ export function whyNot(plan: Plan, courseId: string, roleId: string, userId: str
 
 export type Alert = "Ya no puede" | "Choque";
 
-// Avisos de una persona asignada; hours: el rato que sí puede. Los cursos que ya pasaron no avisan.
+// Avisos de una persona asignada; hours: el rato que sí puede. Los eventos que ya pasaron o se cancelaron no avisan.
 export function alertsOf(plan: Plan, course: Course, userId: string, today: string): {alerts: Alert[]; hours: string[]} {
-  if (course.date < today) return {alerts: [], hours: []};
+  if (course.date < today || course.status === "Cancelado") return {alerts: [], hours: []};
   const alerts: Alert[] = [];
   const {status, hours} = personStatus(course, plan.weeks.filter(w => w.user_id === userId && w.week_start === mondayOf(course.date)));
   if (status === "Puede un rato" || status === "No puede") alerts.push("Ya no puede");
@@ -139,3 +144,7 @@ export function leadName(plan: Plan, course: Course): string | undefined {
 
 // Primer lunes que hace falta leer para el horario habitual (12 semanas, como en Inicio).
 export const historyFrom = (date: string, today: string) => addDays(mondayOf(date < today ? date : today), -84);
+
+// Los eventos confirmados de una semana, por fecha y hora: los que hay que cubrir y los que van en el reporte.
+export const weekCourses = (plan: Plan, monday: string) =>
+  plan.courses.filter(c => c.status === "Confirmado" && mondayOf(c.date) === monday);
