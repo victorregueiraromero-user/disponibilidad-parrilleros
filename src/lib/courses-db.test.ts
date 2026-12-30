@@ -174,6 +174,28 @@ describe("pax, código y uniforme", () => {
   });
 });
 
+describe("nombre escrito a mano en un puesto", () => {
+  const set = (user: string, value: string) => as(user, `update course_needs set guest = ${value} where course_id = '${BASIC}' and role_id = '${COOK}'`);
+
+  test("quien organiza lo escribe y lo quita", async () => {
+    expect((await set(ADMIN, "'Juan Pérez'")).changed).toBe(1);
+    expect((await set(ADMIN, "null")).changed).toBe(1);
+  });
+  test("rechaza un nombre vacío o de más de 60 letras", async () => {
+    for (const bad of ["''", `'${"a".repeat(61)}'`]) await expect(set(ADMIN, bad)).rejects.toThrow(/check constraint/);
+  });
+  test("quien participa no lo ve ni lo cambia, aunque vaya al curso", async () => {
+    expect((await as(ANA, "select guest from course_needs")).rows).toEqual([]);
+    expect((await set(ANA, "'Ana'")).changed).toBe(0);
+  });
+  test("guardar el curso otra vez no lo borra", async () => {
+    const {rows} = await as(ADMIN, `update course_needs set guest = 'Juan' where course_id = '${BASIC}' and role_id = '${COOK}'`,
+      `insert into course_needs (course_id, role_id, count) values ('${BASIC}', '${COOK}', 1) on conflict (course_id, role_id) do update set count = excluded.count`,
+      `select guest from course_needs where course_id = '${BASIC}' and role_id = '${COOK}'`);
+    expect(rows).toEqual([{guest: "Juan"}]);
+  });
+});
+
 describe("horarios hasta las 24:00", () => {
   const save = (slots: string) => as(ANA, `insert into availability (user_id, week_start, slots) values ('${ANA}', public.current_week_start(), '${slots}')`);
   const upTo = (n: number) => `{${Array.from({length: n}, (_, i) => i).join()}}`;

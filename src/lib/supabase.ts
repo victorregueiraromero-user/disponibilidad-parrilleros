@@ -2,7 +2,7 @@ import {createClient} from "@supabase/supabase-js";
 import {z} from "zod";
 import {teamRow, teamWeek, type Person} from "./team";
 import {idRow, nameSchema, pendingRequests, people, profileRow, requestRow, type Access, type Person as Member, type Request} from "./access";
-import {assignmentRow, historyFrom, weekSlotsRow, type Assignment, type Plan, type WeekSlots} from "./assign";
+import {assignmentRow, guestName, historyFrom, weekSlotsRow, withGuests, type Assignment, type Plan, type WeekSlots} from "./assign";
 import {courseColumns, courseInput, courseRow, coursesWithNeeds, myCourses, needRow, type Course, type CourseInput, type MyCourse} from "./courses";
 import {memberRoleRow, roleName, roleRow, rolesWithPeople, type Role} from "./roles";
 import {mondayOf, savedSlots, today, toSaved} from "./week";
@@ -173,7 +173,7 @@ async function readAll(page: (from: number, to: number) => PromiseLike<{data: un
 export async function loadCourses(): Promise<{courses: Course[]; roles: {id: string; name: string}[]}> {
   const [courses, needs, roles] = await Promise.all([
     readAll((a, b) => supabase.from("courses").select(courseColumns).order("id").range(a, b)),
-    readAll((a, b) => supabase.from("course_needs").select("course_id, role_id, count").order("course_id").order("role_id").range(a, b)),
+    readAll((a, b) => supabase.from("course_needs").select("course_id, role_id, count, guest").order("course_id").order("role_id").range(a, b)),
     supabase.from("roles").select("id, name").order("name"),
   ]);
   if (roles.error) throw roles.error;
@@ -189,6 +189,10 @@ export async function saveCourse(id: string, input: CourseInput, counts: Record<
   const removed = Object.keys(counts).filter(r => !counts[r]);
   const needs = Object.keys(counts).filter(r => counts[r]).map(r => ({course_id: id, role_id: r, count: counts[r]}));
   if (removed.length) {
+    // Un nombre escrito a mano también es gente asignada, pero la base no lo cuida: se revisa antes.
+    const taken = await supabase.from("course_needs").select("role_id").eq("course_id", id).in("role_id", removed).not("guest", "is", null);
+    if (taken.error) throw taken.error;
+    if (taken.data.length) return false;
     const {error} = await supabase.from("course_needs").delete().eq("course_id", id).in("role_id", removed);
     if (error?.code === "23503") return false;
     if (error) throw error;
@@ -220,8 +224,8 @@ export async function loadPlan(): Promise<Plan> {
     supabase.from("profiles").select("id, name"),
   ]);
   if (profiles.error) throw profiles.error;
-  return {courses, assignments: assignmentRow.array().parse(assignments), weeks,
-    names: Object.fromEntries(requestRow.array().parse(profiles.data).map(p => [p.id, p.name]))};
+  return withGuests({courses, assignments: assignmentRow.array().parse(assignments), weeks,
+    names: Object.fromEntries(requestRow.array().parse(profiles.data).map(p => [p.id, p.name]))});
 }
 
 // Quienes saben hacer un puesto, con los horarios que hacen falta para saber si pueden en esa fecha.
@@ -241,6 +245,19 @@ export async function assign(row: Assignment): Promise<boolean> {
 
 export async function unassign(courseId: string, userId: string) {
   const {error} = await supabase.from("assignments").delete().eq("course_id", courseId).eq("user_id", userId);
+  if (error) throw error;
+}
+
+// Escribe quién cubre un puesto sin tener cuenta. false si el puesto ya no está o si otro admin acaba de escribir un nombre.
+export async function setGuest(courseId: string, roleId: string, name: string): Promise<boolean> {
+  const {data, error} = await supabase.from("course_needs").update({guest: guestName.parse(name)})
+    .eq("course_id", courseId).eq("role_id", roleId).is("guest", null).select("role_id");
+  if (error) throw error;
+  return data.length > 0;
+}
+
+export async function clearGuest(courseId: string, roleId: string) {
+  const {error} = await supabase.from("course_needs").update({guest: null}).eq("course_id", courseId).eq("role_id", roleId);
   if (error) throw error;
 }
 
