@@ -64,6 +64,14 @@ const INSERTS: Record<string, string> = {
 const UPDATES = [`update roles set name = name || '!'`, `update courses set to_edge = 28`, `update course_needs set count = 5`, `update guest_phones set phone = '1'`];
 const DELETES = [`delete from assignments`, `delete from member_roles`, `delete from courses`];
 
+test("se carga desde la semana en curso hasta 4 por delante, y solo la propia", async () => {
+  const save = (who: string, days: number) => as(ANA, `insert into availability (user_id, week_start, slots) values ('${who}', public.current_week_start() + ${days}, '{1}')
+    on conflict (user_id, week_start) do update set slots = '{2}'`);
+  for (const days of [0, 7, 28]) expect((await save(ANA, days)).changed).toBe(1);
+  for (const days of [-7, 35]) await expect(save(ANA, days)).rejects.toThrow(RLS);
+  await expect(save(BETO, 28)).rejects.toThrow(RLS);
+});
+
 test("las 6 tablas tienen RLS", async () => {
   const {rows} = await db.query<{relname: string}>(
     `select relname from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and relrowsecurity`);

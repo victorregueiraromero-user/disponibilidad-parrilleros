@@ -63,9 +63,9 @@ describe("semanas", () => {
     expect(mondayOf("2027-01-01")).toBe("2026-12-28"); // viernes, cruza el año
   });
 
-  it("se editan la semana actual y la próxima", () => {
-    expect(editableWeeks(new Date("2026-12-14T05:30:00Z"))).toEqual(["2026-12-07", "2026-12-14"]);
-    expect(editableWeeks(new Date("2026-12-14T06:30:00Z"))).toEqual(["2026-12-14", "2026-12-21"]);
+  it("se editan la semana actual y las 4 siguientes", () => {
+    expect(editableWeeks(new Date("2026-12-14T05:30:00Z"))).toEqual(["2026-12-07", "2026-12-14", "2026-12-21", "2026-12-28", "2027-01-04"]);
+    expect(editableWeeks(new Date("2026-12-14T06:30:00Z"))).toEqual(["2026-12-14", "2026-12-21", "2026-12-28", "2027-01-04", "2027-01-11"]);
   });
 
   it("nombre corto de la semana", () => {

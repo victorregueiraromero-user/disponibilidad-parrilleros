@@ -9,7 +9,7 @@ La app no tiene servidor propio. El teléfono descarga una página estática de 
 1. **La app llega al teléfono** desde GitHub Pages: solo HTML, CSS y JavaScript. GitHub Actions corre las pruebas y la publica en cada merge a `main`.
 2. **La persona toca "Continuar con Google".** Google devuelve un token firmado y Supabase Auth lo cambia por una sesión.
 3. **La primera vez pide acceso** con su nombre. Un admin la acepta desde la pestaña Admin.
-4. **Marca su semana** en la grilla y la guarda: una fila por persona y semana en `availability`, solo para la semana en curso o la próxima.
+4. **Marca su semana** en la grilla y la guarda: una fila por persona y semana en `availability`, solo para la semana en curso o las 4 siguientes.
 5. **Los admins ven a todos** en Equipo, por mañana (8 a 12), tarde (12 a 16) y noche (16 a 24).
 
 ## Quién puede ver y hacer qué

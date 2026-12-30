@@ -60,10 +60,11 @@ export function mondayOf(date: string): string {
   return addDays(date, -((dow + 6) % 7));
 }
 
-// Semanas que se pueden editar: la actual y la próxima (sus lunes).
-export function editableWeeks(now = new Date()): [string, string] {
+// Semanas que se pueden editar: la actual y las 4 siguientes (sus lunes). Las primeras REQUIRED_WEEKS son las que hay que tener cargadas.
+export const REQUIRED_WEEKS = 2;
+export function editableWeeks(now = new Date()): string[] {
   const monday = mondayOf(today(now));
-  return [monday, addDays(monday, 7)];
+  return Array.from({length: 5}, (_, i) => addDays(monday, i * 7));
 }
 
 // "7 al 13 dic", o "28 dic al 3 ene" si cambia el mes.
