@@ -1,11 +1,11 @@
 import {describe, expect, it} from "vitest";
-import {alertsOf, candidates, clashOf, courseAlerts, coursesToReview, historyFrom, leadName, missing, personStatus, whyNot, type Plan} from "./assign";
+import {alertsOf, candidates, clashOf, courseAlerts, coursesToReview, guestId, guestName, historyFrom, isGuest, knownGuests, leadName, missing, personStatus, whyNot, withGuests, type Plan} from "./assign";
 import type {Course} from "./courses";
 import {rangeToSlots} from "./week";
 
 // Miércoles 13 de enero de 2027, de 10:00 a 14:00. Su semana empieza el lunes 11.
 const course = (id: string, over: Partial<Course> = {}): Course =>
-  ({id, name: id, place: "Centro", date: "2027-01-13", from_edge: 4, to_edge: 12, pax: null, code: null, uniform: null, needs: [{roleId: "i", role: "Instructor", count: 1}, {roleId: "h", role: "Ayudante", count: 2}], ...over});
+  ({id, name: id, place: "Centro", date: "2027-01-13", from_edge: 4, to_edge: 12, pax: null, code: null, uniform: null, needs: [{roleId: "i", role: "Instructor", count: 1, guest: null}, {roleId: "h", role: "Ayudante", count: 2, guest: null}], ...over});
 const wed = (from: number, to: number) => rangeToSlots({day: 2, from, to});
 const week = (user_id: string, week_start: string, slots: number[]) => ({user_id, week_start, slots});
 const go = (course_id: string, user_id: string, role_id = "h") => ({course_id, user_id, role_id});
@@ -131,9 +131,45 @@ describe("avisos", () => {
 });
 
 it("el nombre del Maestro Parrillero, solo si ya está asignado a ese curso", () => {
-  const needs = [{roleId: "m", role: "Maestro Parrillero", count: 1}, {roleId: "h", role: "Ayudante", count: 2}];
+  const needs = [{roleId: "m", role: "Maestro Parrillero", count: 1, guest: null}, {roleId: "h", role: "Ayudante", count: 2, guest: null}];
   const p = plan({courses: [course("a", {needs}), course("b", {needs})], assignments: [go("a", "x"), go("a", "y", "m"), go("b", "x")], names: {x: "Ana", y: "Beto"}});
   expect(leadName(p, p.courses[0])).toBe("Beto");
   expect(leadName(p, p.courses[1])).toBeUndefined();
   expect(leadName(p, course("c"))).toBeUndefined();
+});
+
+describe("Maestro Parrillero sin cuenta", () => {
+  const led = (id: string, guest: string | null, over: Partial<Course> = {}) =>
+    course(id, {needs: [{roleId: "m", role: "Maestro Parrillero", count: 1, guest}, {roleId: "h", role: "Ayudante", count: 2, guest: null}], ...over});
+  const p = (...courses: Course[]) => withGuests(plan({courses}));
+
+  it("es la misma persona con otras mayúsculas, acentos o espacios; la ñ sí cambia el nombre", () => {
+    expect(guestId(" JUAN  perez ")).toBe(guestId("Juan Pérez"));
+    expect(guestId("Peña")).not.toBe(guestId("Pena"));
+    expect(isGuest(guestId("Ana"))).toBe(true);
+    expect(isGuest("00000000-0000-4000-8000-000000000001")).toBe(false);
+  });
+  it("el nombre se limpia y tiene los límites de la base", () => {
+    expect(guestName.parse("  Juan   Pérez ")).toBe("Juan Pérez");
+    for (const bad of ["", "   ", "a".repeat(61)]) expect(guestName.safeParse(bad).success).toBe(false);
+  });
+  it("cubre el puesto: sale como MP, no falta y no se puede agregar a otro", () => {
+    const x = p(led("a", "Juan Pérez"));
+    expect(leadName(x, x.courses[0])).toBe("Juan Pérez");
+    expect(missing(x, x.courses[0])).toBe(2);
+    expect(whyNot(x, "a", "m", "1")).toBe("Ese puesto ya está completo.");
+  });
+  it("no queda en dos cursos a la misma hora, y avisa si un horario cambia", () => {
+    const free = p(led("a", null), led("b", "Juan Pérez"));
+    expect(whyNot(free, "a", "m", guestId("juan perez"))).toBe("Ya va a b a esa hora.");
+    const both = p(led("a", "Juan Pérez"), led("b", "juan perez"));
+    expect(courseAlerts(both, both.courses[0], TODAY)).toEqual(["Choque"]);
+  });
+  it("recuerda los nombres: primero quien más ha ido, luego el más reciente, y al final quien choca", () => {
+    const x = p(led("a", null), led("b", "Choca"), led("c", "Vieja", {date: "2026-11-01"}), led("d", "Nueva", {date: "2026-12-01"}),
+      led("e", "Juan Perez", {date: "2026-10-01"}), led("f", "Juan Pérez", {date: "2026-10-08"}));
+    expect(knownGuests(x, x.courses[0]).map(g => [g.name, g.times, g.clash])).toEqual(
+      [["Juan Pérez", 2, undefined], ["Nueva", 1, undefined], ["Vieja", 1, undefined], ["Choca", 1, "b"]]);
+    expect(knownGuests(p(led("a", null)), course("a"))).toEqual([]);
+  });
 });
