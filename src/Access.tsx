@@ -46,7 +46,7 @@ export function Login() {
       <Embers />
       <div className="grid gap-3">
         <h2 className="font-display text-5xl font-extrabold leading-[0.95]">Cada semana, marca cuándo puedes.</h2>
-        <p className="text-mut">Con los horarios de todos se arman los cursos.</p>
+        <p className="text-mut">Con los horarios de todos se arman los equipos.</p>
       </div>
       {/* El iframe de Google es claro: sin esto el navegador le pone fondo blanco en la página oscura. */}
       <div ref={button} className="flex min-h-11 justify-center [color-scheme:light]" />

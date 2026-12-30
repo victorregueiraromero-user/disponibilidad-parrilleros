@@ -1,37 +1,40 @@
-// Inicio: saludo, los próximos cursos de la persona si tiene, y la grilla de esta semana o la próxima.
+// La única tarea de cada quien: tener cargadas esta semana y la próxima. No muestra eventos.
 import {useCallback, useState} from "react";
 import {editableWeeks, todayLabel} from "./lib/week";
 import type {Access} from "./lib/access";
-import {useData} from "./Courses";
-import {loadMyCourses} from "./lib/supabase";
-import {MyCourses} from "./MyCourses";
+import {loadLoaded} from "./lib/supabase";
+import {useData} from "./useData";
 import {WeekEditor} from "./Week";
 
 export function Home({access, userId}: {access: Access; userId: string}) {
-  const [current, next] = editableWeeks();
-  const [monday, setMonday] = useState(current);
-  const [courses] = useData(useCallback(() => loadMyCourses(userId), [userId]));
+  const [weeks] = useState(editableWeeks);
+  const [loaded, setLoaded] = useData(useCallback(() => loadLoaded(userId, weeks), [userId, weeks]));
+  const [picked, setPicked] = useState<string>();
   const first = access.name?.split(" ")[0];
-  const weeks = [{monday: current, label: "Esta semana"}, {monday: next, label: "Próxima"}];
+  const known = loaded && loaded !== "error" ? loaded : null;
+  // Se abre en la primera que falta y se queda ahí al guardar, hasta que la persona elija otra.
+  const [start, setStart] = useState<string>();
+  if (known && !start) setStart(weeks.find(w => !known.includes(w)) ?? weeks[0]);
+  const monday = picked ?? start;
   return (
     <div className="grid gap-6">
       <div className="grid gap-1">
         <p className="text-mut">{todayLabel()}</p>
         <h2 className="font-display text-5xl font-extrabold leading-none">Hola{first ? `, ${first}` : ""}</h2>
       </div>
-      {courses === "error" && <p role="alert" className="text-flame">No se pudieron cargar tus cursos. Recarga la página.</p>}
-      {/* La grilla espera a los cursos: si aparecieran después, la empujarían justo cuando alguien la está tocando. */}
-      {access.member && courses === undefined ? <p className="text-mut">Cargando…</p> : access.member ? <>
-        {courses && courses !== "error" && <MyCourses courses={courses} />}
-        <div className="grid grid-cols-2 gap-1 rounded-xl bg-soft p-1 lg:max-w-sm">
-          {weeks.map(w => (
-            <button key={w.monday} type="button" aria-pressed={w.monday === monday} onClick={() => setMonday(w.monday)}
-              className={`min-h-11 rounded-lg font-medium transition duration-150 active:scale-[.97] ${w.monday === monday ? "bg-ink font-semibold text-bg" : "text-mut hover:text-ink"}`}>
-              {w.label}
-            </button>))}
-        </div>
-        {/* key: al cambiar de semana la grilla empieza de nuevo con lo guardado. */}
-        <WeekEditor key={monday} userId={userId} monday={monday} aboveTabs={access.organizer} />
-      </> : <p className="text-mut">Para cargar tus horarios tienes que ser miembro: acepta tu solicitud en Admin.</p>}
+      {!access.member ? <p className="text-mut">Para cargar tus horarios tienes que ser miembro: acepta tu solicitud en Admin.</p>
+        : loaded === "error" ? <p role="alert" className="text-flame">No se pudo cargar. Recarga la página.</p>
+        : !known || !monday ? <p className="text-mut">Cargando…</p> : <>
+          <div className="grid grid-cols-2 gap-1 rounded-xl bg-soft p-1 lg:max-w-sm">
+            {weeks.map((w, i) => (
+              <button key={w} type="button" aria-pressed={w === monday} onClick={() => setPicked(w)}
+                className={`grid min-h-14 content-center rounded-lg leading-tight font-medium transition duration-150 active:scale-[.97] ${w === monday ? "bg-ink font-semibold text-bg" : "text-ink hover:bg-raise"}`}>
+                {i ? "Próxima" : "Esta semana"}<span className="text-sm font-normal">{known.includes(w) ? "Cargada" : "Falta cargar"}</span>
+              </button>))}
+          </div>
+          {/* key: al cambiar de semana la grilla empieza de nuevo con lo guardado. */}
+          <WeekEditor key={monday} userId={userId} monday={monday} aboveTabs={access.organizer}
+            onSaved={any => setLoaded(l => l && l !== "error" ? [...l.filter(w => w !== monday), ...any ? [monday] : []] : l)} />
+        </>}
     </div>);
 }

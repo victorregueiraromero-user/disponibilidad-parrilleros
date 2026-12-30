@@ -1,4 +1,4 @@
-// Admin: aceptar o rechazar solicitudes, los puestos de los cursos y, para el dueño, elegir quién es admin.
+// Admin: aceptar o rechazar solicitudes, los puestos de los eventos y, para el dueño, elegir quién es admin.
 import {useState} from "react";
 import type {Access} from "./lib/access";
 import {People} from "./People";

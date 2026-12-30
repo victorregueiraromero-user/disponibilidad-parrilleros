@@ -10,8 +10,8 @@ const rows = Array.from({length: SLOTS_PER_DAY}, (_, i) => i);
 
 const rangesText = (slots: number[]) => slotsToRanges(slots).map(r => `${DAYS[r.day].slice(0, 3)} ${edgeTime(r.from)} a ${edgeTime(r.to)}`);
 
-// aboveTabs: el botón de guardar queda encima de la barra de pestañas, que está fija abajo.
-export function WeekEditor({userId, monday, aboveTabs}: {userId: string; monday: string; aboveTabs: boolean}) {
+// onSaved: avisa si la semana quedó con horarios. aboveTabs: el botón de guardar queda encima de la barra de pestañas, que está fija abajo.
+export function WeekEditor({userId, monday, aboveTabs, onSaved}: {userId: string; monday: string; aboveTabs: boolean; onSaved: (any: boolean) => void}) {
   const [slots, setSlots] = useState<number[] | "error">();
   const [history, setHistory] = useState<{week: string; slots: number[]}[]>([]);
   const [anchor, setAnchor] = useState<number | null>(null);
@@ -66,6 +66,7 @@ export function WeekEditor({userId, monday, aboveTabs}: {userId: string; monday:
     try {
       await saveWeek(userId, monday, list);
       setSave("saved");
+      onSaved(list.length > 0);
     } catch {
       setSave("error");
     }
