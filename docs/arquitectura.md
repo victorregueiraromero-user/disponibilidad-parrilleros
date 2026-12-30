@@ -1,6 +1,21 @@
 # Arquitectura
 
-![Diagrama de arquitectura](arquitectura.svg)
+```mermaid
+flowchart LR
+  P(["<b>Teléfono o computadora</b>"]):::persona
+  W["<b>GitHub Pages</b><br/>la página, sin datos"]:::pagina
+  G["<b>Google</b><br/>confirma quién es"]:::google
+  S[("<b>Supabase</b><br/>sesión, horarios y eventos<br/>RLS decide qué ve cada quien")]:::datos
+
+  P -->|1. descarga la app| W
+  P -->|2. entra| G
+  P ==>|3. lee y guarda| S
+
+  classDef persona fill:#F2EFE9,stroke:#A9A39B,stroke-width:2px,color:#1C1B1A
+  classDef pagina fill:#E9A23B,stroke:#9A6312,stroke-width:2px,color:#1C1B1A
+  classDef google fill:#8AB4F8,stroke:#2F5FA8,stroke-width:2px,color:#1C1B1A
+  classDef datos fill:#3AA457,stroke:#1E6B35,stroke-width:2px,color:#10130F
+```
 
 La app no tiene servidor propio. El teléfono descarga una página estática de GitHub Pages, entra con Google y habla directo con Supabase. Las reglas por fila (RLS) de Postgres, no la app, deciden qué datos regresa cada consulta.
 
