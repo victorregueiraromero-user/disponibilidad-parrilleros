@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest";
-import {alertsOf, candidates, clashOf, courseAlerts, coursesToReview, guestId, guestName, historyFrom, isGuest, knownGuests, leadName, missing, personStatus, weekCourses, whyNot, withGuests, type Plan} from "./assign";
+import {alertsOf, candidates, clashOf, courseAlerts, coursesToReview, guestId, guestName, historyFrom, isGuest, isShort, knownGuests, leadName, missing, personStatus, weekCourses, whyNot, withGuests, type Plan} from "./assign";
 import type {Course} from "./courses";
 import {rangeToSlots} from "./week";
 
@@ -113,7 +113,8 @@ describe("avisos", () => {
     expect(alertsOf(with_(wed(20, 28), "2027-01-04"), course("a"), "x", TODAY).alerts).toEqual([]);
   });
   it("Choque: avisa en los dos cursos, y el contador cuenta cursos próximos", () => {
-    const p = plan({courses: [course("a"), course("b"), course("c", {date: "2027-01-15"})], assignments: [go("a", "x"), go("b", "x"), go("a", "y"), go("c", "y")]});
+    const full = {needs: [{roleId: "h", role: "Ayudante", count: 1, guest: null, confirmed: false}]};
+    const p = plan({courses: [course("a", full), course("b", full), course("c", {...full, date: "2027-01-15"})], assignments: [go("a", "x"), go("b", "x"), go("a", "y"), go("c", "y")]});
     expect(courseAlerts(p, p.courses[0], TODAY)).toEqual(["Choque"]);
     expect(coursesToReview(p, TODAY)).toBe(2);
     expect(coursesToReview(p, "2027-01-13")).toBe(2);
@@ -123,10 +124,23 @@ describe("avisos", () => {
     const p = plan({courses: [course("a"), course("b")], assignments: [go("a", "x"), go("b", "x"), go("a", "y")], weeks: [week("x", "2027-01-11", wed(20, 28)), week("y", "2027-01-11", wed(20, 28))]});
     expect(courseAlerts(p, p.courses[0], TODAY)).toEqual(["Ya no puede", "Choque"]);
   });
-  it("Faltan: lo que sobra en un puesto no tapa otro, y no cuenta para el contador", () => {
+  it("Faltan: lo que sobra en un puesto no tapa otro, y cuenta para el contador", () => {
     const p = plan({assignments: [go("a", "1", "i"), go("a", "2", "i")]});
     expect(missing(p, p.courses[0])).toBe(2);
-    expect(coursesToReview(p, TODAY)).toBe(0);
+    expect(coursesToReview(p, TODAY)).toBe(1);
+  });
+  it("falta personal solo en eventos confirmados que no han pasado, hasta completar todos los puestos", () => {
+    const short = (over: Partial<Course>, assignments = [go("a", "1", "i"), go("a", "2")]) => {
+      const p = plan({courses: [course("a", over)], assignments});
+      expect(coursesToReview(p, TODAY)).toBe(Number(isShort(p, p.courses[0], TODAY)));
+      return isShort(p, p.courses[0], TODAY);
+    };
+    expect(short({})).toBe(true);
+    expect(short({date: TODAY})).toBe(true);
+    expect(short({date: "2027-01-10"})).toBe(false);
+    expect(short({status: "Tentativo"})).toBe(false);
+    expect(short({status: "Cancelado"})).toBe(false);
+    expect(short({}, [go("a", "1", "i"), go("a", "2"), go("a", "3")])).toBe(false);
   });
 });
 
@@ -187,7 +201,7 @@ describe("llegada y estado", () => {
     expect(clashOf({courses, assignments: [go("b", "x")]}, courses[0], "x")?.id).toBe("b");
   });
   it("un evento cancelado no choca, no avisa ni suma al mes", () => {
-    const p = plan({courses: [course("a"), course("b", {status: "Cancelado"})], assignments: [go("a", "x"), go("b", "x")]});
+    const p = plan({courses: [course("a", {needs: [{roleId: "h", role: "Ayudante", count: 1, guest: null, confirmed: false}]}), course("b", {status: "Cancelado"})], assignments: [go("a", "x"), go("b", "x")]});
     expect(coursesToReview(p, TODAY)).toBe(0);
     expect(candidates({...p, assignments: [go("b", "x")]}, p.courses[0], ["x"], [])[0]).toMatchObject({month: 0, clash: undefined});
   });
