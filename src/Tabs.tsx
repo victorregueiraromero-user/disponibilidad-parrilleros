@@ -2,7 +2,7 @@
 import {useEffect, useState} from "react";
 import {Link, useLocation} from "react-router";
 import type {Access} from "./lib/access";
-import {coursesToReview} from "./lib/assign";
+import {coursesToReview, type Plan} from "./lib/assign";
 import {loadPlan, loadRequests} from "./lib/supabase";
 import {tabsFor, type Icon} from "./lib/tabs";
 import {today} from "./lib/week";
@@ -26,6 +26,13 @@ export function TabBar({access}: {access: Access}) {
     loadPlan().then(p => live && setPending(n => ({...n, calendar: coursesToReview(p, today())})), () => {});
     return () => { live = false };
   }, [access.organizer, pathname]);
+
+  // Al asignar o quitar a alguien (Team en Event.tsx) baja o sube sin cambiar de pantalla.
+  useEffect(() => {
+    const recount = (e: Event) => setPending(n => ({...n, calendar: coursesToReview((e as CustomEvent<Plan>).detail, today())}));
+    window.addEventListener("equipo", recount);
+    return () => window.removeEventListener("equipo", recount);
+  }, []);
 
   if (!tabs.length) return null;
   return (

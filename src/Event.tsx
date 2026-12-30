@@ -1,7 +1,7 @@
 // Un evento: sus datos, el contacto de la compañía y su equipo.
 import {useState} from "react";
 import {Link, useLocation, useNavigate, useParams} from "react-router";
-import {courseAlerts, leadName, missing, type Plan} from "./lib/assign";
+import {courseAlerts, isShort, leadName, missing, type Plan} from "./lib/assign";
 import {arrival, courseDetails, courseWhen, isLead, peopleNeeded, type Course, type State} from "./lib/courses";
 import {missingText} from "./lib/export";
 import {deleteCourse, loadPlan, setState} from "./lib/supabase";
@@ -29,19 +29,23 @@ export function EventCard({plan, course}: {plan: Plan; course: Course}) {
         <span>{edgeTime(course.from_edge)} a {edgeTime(course.to_edge)}{course.pax ? `, ${course.pax} pax` : ""}</span>
         <span className="text-sm text-mut wrap-anywhere">{course.place}</span>
         {lead && <span className="text-sm wrap-anywhere">MP: {lead}{possible && " (posible)"}</span>}
-        {course.status === "Confirmado" && total > 0 && <span className={`text-sm font-semibold ${left ? "" : "text-go-hi"}`}>{left ? `Equipo ${total - left} de ${total}` : "Equipo completo"}</span>}
+        {course.status === "Confirmado" && total > 0 && <span className={`text-sm font-semibold ${!left ? "text-go-hi" : isShort(plan, course, today()) ? "text-ember" : ""}`}>{left ? `Falta personal, ${total - left} de ${total}` : "Personal completo"}</span>}
         {alerts.length > 0 && <span className="text-sm font-semibold text-flame">{alerts.join(", ")}</span>}
       </Link>
     </li>);
 }
 
 export function Team({plan, course, onPlan}: {plan: FullPlan; course: Course; onPlan: (plan: FullPlan) => void}) {
+  const changed = (p: FullPlan) => {
+    onPlan(p);
+    window.dispatchEvent(new CustomEvent("equipo", {detail: p}));
+  };
   const needs = [...course.needs].sort((a, b) => Number(isLead(b.role)) - Number(isLead(a.role)));
   return (
     <ul className="grid gap-3">
       {needs.map(n => {
         const Part = isLead(n.role) ? Lead : Crew;
-        return <Part key={n.roleId} plan={plan} course={course} need={n} onPlan={onPlan} />;
+        return <Part key={n.roleId} plan={plan} course={course} need={n} onPlan={changed} />;
       })}
     </ul>);
 }
@@ -107,7 +111,7 @@ export function EventPage() {
         {error && <p role="alert" className="text-flame">{error}</p>}
       </div>
       {course.status !== "Cancelado" && <div className="grid gap-2">
-        {course.status === "Confirmado" && missing(plan, course) > 0 && <p className="font-semibold">{missingText(missing(plan, course))}</p>}
+        {course.status === "Confirmado" && missing(plan, course) > 0 && <p role="status" className={`font-semibold ${isShort(plan, course, today()) ? "text-ember" : ""}`}>Falta personal. {missingText(missing(plan, course))}.</p>}
         <Team plan={plan} course={course} onPlan={setData} />
       </div>}
     </div>);
