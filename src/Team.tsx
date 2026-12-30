@@ -78,7 +78,7 @@ export function Team() {
       <p className="rounded-xl bg-soft px-3 py-2.5 text-sm">
         {total - missing.length} de {total} ya cargaron{missing.length ? <span className="text-mut">. Faltan {names(missing)}.</span> : "."}
       </p>
-      <div className="grid grid-cols-2 gap-1 rounded-xl bg-soft p-1">
+      <div className="grid grid-cols-2 gap-1 rounded-xl bg-soft p-1 lg:max-w-sm">
         {([["dia", "Día por día"], ["semana", "Toda la semana"]] as const).map(([v, label]) => (
           <button key={v} type="button" aria-pressed={v === view} onClick={() => setView(v)}
             className={`min-h-11 rounded-lg font-medium transition duration-150 active:scale-[.97] ${v === view ? "bg-ink font-semibold text-bg" : "text-mut hover:text-ink"}`}>
@@ -95,7 +95,7 @@ export function Team() {
               <b className="font-display text-base">{name[0]}</b><span className="text-xs">{dayDate(monday, d).split(" ")[0]}</span>
             </button>))}
         </div>
-        <div key={day} className="grid gap-3">
+        <div key={day} className="grid gap-3 lg:grid-cols-3 lg:items-start">
           {BANDS.map((b, i) => {
             const n = count(day, b);
             return (
@@ -111,7 +111,7 @@ export function Team() {
               </section>);
           })}
         </div>
-      </> : <>
+      </> : <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-6">
         <div className="grid grid-cols-[3.25rem_repeat(3,minmax(0,1fr))] items-center gap-1">
           <span />
           {BANDS.map(b => <span key={b.name} className="grid justify-items-center pb-1 leading-tight">
@@ -133,6 +133,6 @@ export function Team() {
           </div>
           <Who people={people} day={day} band={BANDS[picked]} />
         </section>
-      </>}
+      </div>}
     </div>);
 }

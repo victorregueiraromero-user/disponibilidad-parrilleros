@@ -62,8 +62,8 @@ function Fields({course, courses, roles}: {course?: Course; courses: Course[]; r
   }
 
   return (
-    <form onSubmit={submit} className="grid gap-4">
-      <h2 className="font-display text-4xl font-extrabold leading-none">{course ? "Editar curso" : "Nuevo curso"}</h2>
+    <form onSubmit={submit} className="grid gap-4 lg:max-w-3xl lg:grid-cols-2 lg:gap-x-6">
+      <h2 className="lg:col-span-2 font-display text-4xl font-extrabold leading-none">{course ? "Editar curso" : "Nuevo curso"}</h2>
       <label className="grid gap-1">Nombre
         <input className={field} value={name} maxLength={60} required autoComplete="off" onChange={e => setName(e.target.value)} />
       </label>
@@ -100,7 +100,7 @@ function Fields({course, courses, roles}: {course?: Course; courses: Course[]; r
           {UNIFORMS.map(u => <option key={u}>{u}</option>)}
         </select>
       </label>
-      <fieldset className="grid gap-1">
+      <fieldset className="grid gap-1 lg:col-span-2">
         <legend className="mb-1">Personas</legend>
         <ul className="divide-y divide-raise rounded-2xl bg-soft px-4">
           {roles.map(r => (
@@ -112,7 +112,7 @@ function Fields({course, courses, roles}: {course?: Course; courses: Course[]; r
             </li>))}
         </ul>
       </fieldset>
-      {error && <p role="alert" className="text-flame">{error}</p>}
-      <button className={primary} disabled={busy}>{busy ? "Guardando…" : course ? "Guardar cambios" : "Crear curso"}</button>
+      {error && <p role="alert" className="text-flame lg:col-span-2">{error}</p>}
+      <button className={`${primary} lg:col-span-2 lg:justify-self-start`} disabled={busy}>{busy ? "Guardando…" : course ? "Guardar cambios" : "Crear curso"}</button>
     </form>);
 }
