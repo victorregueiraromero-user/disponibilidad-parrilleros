@@ -2,7 +2,7 @@
 import {useEffect, useRef, useState, type FormEvent} from "react";
 import {loadGoogle, makeNonce} from "./lib/google";
 import {googleClientId, sendRequest, signInWithGoogleToken} from "./lib/supabase";
-import {field, primary, secondary} from "./ui";
+import {field, narrow, primary, secondary} from "./ui";
 
 // Una semana de ejemplo que se enciende al abrir la app, como la grilla.
 const lit = [[0, 0, 1, 1, 0, 1, 1], [1, 0, 1, 1, 0, 1, 0], [1, 1, 0, 1, 1, 0, 0], [0, 1, 0, 0, 1, 1, 1]];
@@ -42,7 +42,7 @@ export function Login() {
   }, []);
 
   return (
-    <div className="grid gap-8 pt-4">
+    <div className={`grid gap-8 pt-4 ${narrow}`}>
       <Embers />
       <div className="grid gap-3">
         <h2 className="font-display text-5xl font-extrabold leading-[0.95]">Cada semana, marca cuándo puedes.</h2>
@@ -73,7 +73,7 @@ export function RequestForm({userId, initialName, onSent}: {userId: string; init
   }
 
   return (
-    <form onSubmit={submit} className="grid gap-4">
+    <form onSubmit={submit} className={`grid gap-4 ${narrow}`}>
       <div className="grid gap-1">
         <h2 className="font-display text-5xl font-extrabold leading-none">Hola{initialName ? `, ${initialName.split(" ")[0]}` : ""}</h2>
         <p className="text-mut">Escribe tu nombre para pedir acceso al equipo.</p>
@@ -89,7 +89,7 @@ export function RequestForm({userId, initialName, onSent}: {userId: string; init
 
 export function Pending({name}: {name: string}) {
   return (
-    <div className="grid gap-6">
+    <div className={`grid gap-6 ${narrow}`}>
       <div className="grid gap-1">
         <h2 className="font-display text-5xl font-extrabold leading-none">Solicitud enviada</h2>
         <p className="text-mut">{name}, cuando te acepten vas a poder cargar tus horarios.</p>

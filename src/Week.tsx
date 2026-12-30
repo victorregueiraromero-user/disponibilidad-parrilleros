@@ -77,7 +77,7 @@ export function WeekEditor({userId, monday, aboveTabs}: {userId: string; monday:
     <div className="grid gap-4">
       <h2 className="font-display text-2xl font-bold">{weekLabel(monday)}</h2>
       {(usual.length > 0 || previous.length > 0) && (
-        <div className="grid gap-3 rounded-2xl bg-soft p-3">
+        <div className="grid gap-3 rounded-2xl bg-soft p-3 lg:flex lg:items-center lg:justify-between">
           {usual.length > 0 && (
             <div className="flex items-center gap-3">
               <span className="grid min-w-0 flex-1 text-sm">
@@ -91,41 +91,46 @@ export function WeekEditor({userId, monday, aboveTabs}: {userId: string; monday:
       <p role="status" className="text-sm text-mut">
         {anchor === null ? "Toca la hora de inicio y luego la final." : "Ahora toca la hora final del mismo día."}
       </p>
-      <div>
-        <div className={`${cols} sticky top-0 z-10 bg-bg py-1`} aria-hidden="true">
-          <span />
-          {DAYS.map((name, day) => (
-            <span key={day} className="flex flex-col items-center text-xs leading-tight">
-              <b className="font-display text-base">{name[0]}</b><span className="text-mut">{dayDate(monday, day).split(" ")[0]}</span>
-            </span>))}
+      {/* En computadora, el resumen y Guardar van al lado de la grilla y siguen a la vista al bajar. */}
+      <div className="contents lg:grid lg:grid-cols-[minmax(0,1fr)_16rem] lg:items-start lg:gap-8">
+        <div>
+          <div className={`${cols} sticky top-0 z-10 bg-bg py-1`} aria-hidden="true">
+            <span />
+            {DAYS.map((name, day) => (
+              <span key={day} className="flex flex-col items-center text-xs leading-tight">
+                <b className="font-display text-base">{name[0]}</b><span className="text-mut">{dayDate(monday, day).split(" ")[0]}</span>
+              </span>))}
+          </div>
+          <div className="grid gap-0.5">
+            {rows.map(row => (
+              <div key={row} className={cols}>
+                <span className="text-[11px] leading-[26px] text-mut">{row % 2 ? "" : edgeTime(row)}</span>
+                {DAYS.map((name, day) => {
+                  const slot = day * SLOTS_PER_DAY + row, isOn = on.has(slot), isAnchor = slot === anchor;
+                  const lit = flash?.slots.includes(slot) ? flash : null;
+                  return <button key={lit ? `${day}-${lit.id}` : day} type="button" aria-label={`${name} ${edgeTime(row)}`} aria-pressed={isOn}
+                    onClick={() => tap(slot)}
+                    style={lit ? {animation: `${lit.on ? "ignite" : "douse"} .38s ease-out ${Math.abs(slot - lit.from) * 22}ms backwards`} : undefined}
+                    className={`h-[26px] rounded ${isOn ? "bg-go" : isAnchor ? "bg-anchor" : "bg-soft hover:bg-raise"} ${isAnchor ? (isOn ? "ring-2 ring-inset ring-ink" : "animate-[ember_1.4s_ease-in-out_infinite]") : ""}`} />;
+                })}
+              </div>))}
+          </div>
         </div>
-        <div className="grid gap-0.5">
-          {rows.map(row => (
-            <div key={row} className={cols}>
-              <span className="text-[11px] leading-[26px] text-mut">{row % 2 ? "" : edgeTime(row)}</span>
-              {DAYS.map((name, day) => {
-                const slot = day * SLOTS_PER_DAY + row, isOn = on.has(slot), isAnchor = slot === anchor;
-                const lit = flash?.slots.includes(slot) ? flash : null;
-                return <button key={lit ? `${day}-${lit.id}` : day} type="button" aria-label={`${name} ${edgeTime(row)}`} aria-pressed={isOn}
-                  onClick={() => tap(slot)}
-                  style={lit ? {animation: `${lit.on ? "ignite" : "douse"} .38s ease-out ${Math.abs(slot - lit.from) * 22}ms backwards`} : undefined}
-                  className={`h-[26px] rounded ${isOn ? "bg-go" : isAnchor ? "bg-anchor" : "bg-soft"} ${isAnchor ? (isOn ? "ring-2 ring-inset ring-ink" : "animate-[ember_1.4s_ease-in-out_infinite]") : ""}`} />;
-              })}
-            </div>))}
+        <div className="contents lg:sticky lg:top-4 lg:grid lg:gap-4">
+          <div className="grid gap-1 text-sm">
+            <b>Resumen</b>
+            {summary.length ? summary.map(s => <span key={s}>{s}</span>) : <span className="text-mut">Sin horarios</span>}
+          </div>
+          <div className={`sticky ${aboveTabs ? "bottom-[calc(4.5rem+env(safe-area-inset-bottom))]" : "bottom-0"} grid gap-2 border-t border-line bg-bg py-3 lg:static lg:border-t-0 lg:py-0`}>
+            <button type="button" className={`${primary} inline-flex items-center justify-center gap-2`} disabled={save === "saving"} onClick={submit}>
+              {save === "saving" && <span aria-hidden="true" className="size-4 rounded-full border-2 border-bg/30 border-t-bg animate-[spin_.7s_linear_infinite]" />}
+              {save === "saved" && <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4 animate-[pop_.3s_ease-out]" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M3 8.5l3.2 3L13 4.5" /></svg>}
+              {save === "saving" ? "Guardando…" : save === "saved" ? "Guardado" : "Guardar disponibilidad"}
+            </button>
+            {save === "saved" && <p role="status" className="sr-only">Guardado.</p>}
+            {save === "error" && <p role="alert" className="text-flame">No se pudo guardar. Intenta de nuevo.</p>}
+          </div>
         </div>
-      </div>
-      <div className="grid gap-1 text-sm">
-        <b>Resumen</b>
-        {summary.length ? summary.map(s => <span key={s}>{s}</span>) : <span className="text-mut">Sin horarios</span>}
-      </div>
-      <div className={`sticky ${aboveTabs ? "bottom-[calc(4.5rem+env(safe-area-inset-bottom))]" : "bottom-0"} grid gap-2 border-t border-line bg-bg py-3`}>
-        <button type="button" className={`${primary} inline-flex items-center justify-center gap-2`} disabled={save === "saving"} onClick={submit}>
-          {save === "saving" && <span aria-hidden="true" className="size-4 rounded-full border-2 border-bg/30 border-t-bg animate-[spin_.7s_linear_infinite]" />}
-          {save === "saved" && <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4 animate-[pop_.3s_ease-out]" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M3 8.5l3.2 3L13 4.5" /></svg>}
-          {save === "saving" ? "Guardando…" : save === "saved" ? "Guardado" : "Guardar disponibilidad"}
-        </button>
-        {save === "saved" && <p role="status" className="sr-only">Guardado.</p>}
-        {save === "error" && <p role="alert" className="text-flame">No se pudo guardar. Intenta de nuevo.</p>}
       </div>
     </div>);
 }
