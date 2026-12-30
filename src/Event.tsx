@@ -1,11 +1,12 @@
 // Un evento: sus datos, el contacto de la compañía y su equipo.
 import {useState} from "react";
-import {Link, useNavigate, useParams} from "react-router";
+import {Link, useLocation, useNavigate, useParams} from "react-router";
 import {courseAlerts, leadName, missing, type Plan} from "./lib/assign";
 import {arrival, courseDetails, courseWhen, isLead, peopleNeeded, type Course, type State} from "./lib/courses";
 import {missingText} from "./lib/export";
 import {deleteCourse, loadPlan, setState} from "./lib/supabase";
-import {edgeTime, today} from "./lib/week";
+import {edgeTime, mondayOf, today} from "./lib/week";
+import {Back} from "./Back";
 import {Crew, Lead} from "./Staff";
 import {danger, link, primary, secondary} from "./ui";
 import {useData} from "./useData";
@@ -13,7 +14,7 @@ import {useData} from "./useData";
 export type FullPlan = Awaited<ReturnType<typeof loadPlan>>;
 
 export const Status = ({value}: {value: State}) =>
-  <span className={`shrink-0 rounded-full border px-2.5 py-0.5 text-xs ${value === "Confirmado" ? "border-edge" : "border-dashed border-edge text-mut"}`}>{value}</span>;
+  <span className={`shrink-0 rounded-full border px-2.5 py-0.5 text-xs ${value === "Confirmado" ? "border-ember text-ember" : value === "Tentativo" ? "border-dashed border-ember text-ember" : "border-edge text-mut"}`}>{value}</span>;
 
 export function EventCard({plan, course}: {plan: Plan; course: Course}) {
   const left = missing(plan, course), total = peopleNeeded(course.needs), alerts = courseAlerts(plan, course, today()), lead = leadName(plan, course);
@@ -48,7 +49,7 @@ export function Team({plan, course, onPlan}: {plan: FullPlan; course: Course; on
 export function EventPage() {
   const {id} = useParams();
   const [data, setData] = useData(loadPlan);
-  const navigate = useNavigate();
+  const navigate = useNavigate(), week = useLocation().state?.from === "semana";
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -82,6 +83,7 @@ export function EventPage() {
   return (
     <div className="grid gap-4 lg:grid-cols-2 lg:items-start lg:gap-8">
       <div className="grid gap-4">
+        <Back to={week ? `/semana/${mondayOf(course.date)}` : `/?dia=${course.date}`}>{week ? "Semana" : "Calendario"}</Back>
         <div className="grid justify-items-start gap-1">
           <Status value={course.status} />
           <h2 className="font-display text-4xl font-extrabold leading-none wrap-anywhere">{course.name}</h2>

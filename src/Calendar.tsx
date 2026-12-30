@@ -51,22 +51,24 @@ export function Month() {
             {monthDays(month).map((d, i) => {
               if (!d) return <span key={i} />;
               const events = on(d).filter(c => c.status !== "Cancelado"), alert = !!plan && events.some(c => courseAlerts(plan, c, today()).length);
-              const firm = events.filter(c => c.status === "Confirmado").length, picked = d === day;
+              const firm = events.filter(c => c.status === "Confirmado").length, picked = d === day, past = d < today();
               const what = [firm && `${firm} ${firm === 1 ? "confirmado" : "confirmados"}`, events.length - firm && `${events.length - firm} ${events.length - firm === 1 ? "tentativo" : "tentativos"}`, alert && "por revisar"].filter(Boolean).join(", ");
               return (
                 <Link key={d} to={`/?dia=${d}`} replace aria-current={picked ? "date" : undefined} aria-label={`${longDay(d)}${what ? `, ${what}` : ""}`}
-                  className={`flex min-h-12 flex-col items-center justify-center gap-1 rounded-lg transition duration-150 active:scale-[.95] lg:min-h-18 ${picked ? "bg-ink text-bg" : "bg-soft hover:bg-raise"} ${d < today() && !picked ? "text-mut" : ""}`}>
+                  className={`relative flex min-h-12 flex-col items-center justify-center gap-1 rounded-lg transition duration-150 active:scale-[.95] lg:min-h-18 ${picked ? "ring-3 ring-ink" : ""} ${
+                    firm ? `bg-ember font-semibold text-bg ${past ? "opacity-70" : "hover:brightness-110"}` : events.length ? "border-2 border-dashed border-ember bg-ember-lo hover:brightness-125" : `bg-soft hover:bg-raise ${past ? "text-mut" : ""}`}`}>
                   <span className={`leading-none ${d === today() ? "font-bold underline underline-offset-4" : ""}`}>{Number(d.slice(8))}</span>
-                  <span className={`flex h-2 items-center gap-0.5 ${alert ? picked ? "text-acc" : "text-flame" : ""}`}>
+                  <span className="flex h-2 items-center gap-0.5">
                     {events.slice(0, 3).map(c => <span key={c.id} className={`size-1.5 rounded-full border border-current ${c.status === "Confirmado" ? "bg-current" : ""}`} />)}
                     {events.length > 3 && <span className="text-[10px] leading-none font-bold">+{events.length - 3}</span>}
                   </span>
+                  {alert && <span aria-hidden="true" className="absolute -top-1 -right-1 grid size-4 place-items-center rounded-full bg-acc text-[11px] leading-none font-bold text-white">!</span>}
                 </Link>);
             })}
           </div>
           <p aria-hidden="true" className="flex gap-4 text-xs text-mut">
-            <span className="flex items-center gap-1.5"><span className="size-1.5 rounded-full bg-ink" />Confirmado</span>
-            <span className="flex items-center gap-1.5"><span className="size-1.5 rounded-full border border-ink" />Tentativo</span>
+            <span className="flex items-center gap-1.5"><span className="size-3.5 rounded bg-ember" />Confirmado</span>
+            <span className="flex items-center gap-1.5"><span className="size-3.5 rounded border-2 border-dashed border-ember bg-ember-lo" />Tentativo</span>
           </p>
         </div>
         <section aria-labelledby="dia" className="grid gap-3">
@@ -131,7 +133,7 @@ function WeekList({plan, monday, onPlan}: {plan: FullPlan; monday: string; onPla
             {isOpen && (
               <div className="grid gap-3 px-4 pb-4 animate-[rise_.2s_ease-out]">
                 <Team plan={plan} course={c} onPlan={onPlan} />
-                <Link to={`/eventos/${c.id}`} className={`${link} min-h-11 text-mut underline underline-offset-4`}>Ver evento</Link>
+                <Link to={`/eventos/${c.id}`} state={{from: "semana"}} className={`${link} min-h-11 text-mut underline underline-offset-4`}>Ver evento</Link>
               </div>)}
           </li>);
       })}
