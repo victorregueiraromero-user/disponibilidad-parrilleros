@@ -56,7 +56,7 @@ export function Month() {
               return (
                 <Link key={d} to={`/?dia=${d}`} replace aria-current={picked ? "date" : undefined} aria-label={`${longDay(d)}${what ? `, ${what}` : ""}`}
                   className={`relative flex min-h-12 flex-col items-center justify-center gap-1 rounded-lg transition duration-150 active:scale-[.95] lg:min-h-18 ${picked ? "ring-3 ring-ink" : ""} ${
-                    firm ? `bg-ember font-semibold text-bg ${past ? "opacity-70" : "hover:brightness-110"}` : events.length ? "border-2 border-dashed border-ember bg-ember-lo hover:brightness-125" : `bg-soft hover:bg-raise ${past ? "text-mut" : ""}`}`}>
+                    firm ? `font-semibold ${past ? "border border-go-lo bg-anchor hover:brightness-125" : "bg-go text-bg hover:bg-go-hi"}` : events.length ? "border-2 border-dashed border-ember bg-ember-lo hover:brightness-125" : `bg-soft hover:bg-raise ${past ? "text-mut" : ""}`}`}>
                   <span className={`leading-none ${d === today() ? "font-bold underline underline-offset-4" : ""}`}>{Number(d.slice(8))}</span>
                   <span className="flex h-2 items-center gap-0.5">
                     {events.slice(0, 3).map(c => <span key={c.id} className={`size-1.5 rounded-full border border-current ${c.status === "Confirmado" ? "bg-current" : ""}`} />)}
@@ -67,7 +67,7 @@ export function Month() {
             })}
           </div>
           <p aria-hidden="true" className="flex gap-4 text-xs text-mut">
-            <span className="flex items-center gap-1.5"><span className="size-3.5 rounded bg-ember" />Confirmado</span>
+            <span className="flex items-center gap-1.5"><span className="size-3.5 rounded bg-go" />Confirmado</span>
             <span className="flex items-center gap-1.5"><span className="size-3.5 rounded border-2 border-dashed border-ember bg-ember-lo" />Tentativo</span>
           </p>
         </div>
