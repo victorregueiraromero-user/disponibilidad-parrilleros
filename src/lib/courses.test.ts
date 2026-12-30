@@ -3,13 +3,13 @@ import {courseDetails, courseInput, coursesWithNeeds, courseWhen, dayUniform, is
 
 const row = (id: string, date: string, from_edge = 4) => ({id, name: id, place: "Centro", date, from_edge, to_edge: 12, pax: null, code: null, uniform: null});
 const roles = [{id: "i", name: "Instructor"}, {id: "h", name: "Ayudante"}];
-const need = (course_id: string, role_id: string, count: number) => ({course_id, role_id, count});
+const need = (course_id: string, role_id: string, count: number) => ({course_id, role_id, count, guest: null});
 
 describe("cursos", () => {
   it("van por fecha y hora, cada uno con sus puestos", () => {
     const list = coursesWithNeeds([row("c", "2027-02-07"), row("b", "2027-01-09", 8), row("a", "2027-01-09")], [need("a", "i", 1), need("a", "h", 2), need("c", "h", 1)], roles);
     expect(list.map(c => c.id)).toEqual(["a", "b", "c"]);
-    expect(list[0].needs).toEqual([{roleId: "h", role: "Ayudante", count: 2}, {roleId: "i", role: "Instructor", count: 1}]);
+    expect(list[0].needs).toEqual([{roleId: "h", role: "Ayudante", count: 2, guest: null}, {roleId: "i", role: "Instructor", count: 1, guest: null}]);
     expect(peopleNeeded(list[0].needs)).toBe(3);
   });
 

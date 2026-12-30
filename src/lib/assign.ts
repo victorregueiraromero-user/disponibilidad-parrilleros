@@ -12,6 +12,37 @@ export type WeekSlots = z.infer<typeof weekSlotsRow>;
 // weeks: los horarios de la semana en curso en adelante; con ellos se sabe quién ya no puede.
 export type Plan = {courses: Course[]; assignments: Assignment[]; weeks: WeekSlots[]; names: Record<string, string>};
 
+// Un Maestro Parrillero sin cuenta es solo un nombre escrito en el curso. En el plan va como una asignación más, con un
+// id hecho del nombre: así cuentan igual los lugares, los choques y los avisos. Mayúsculas, acentos y espacios de más
+// no cambian de quién se trata (la ñ sí).
+const GUEST = "sin-cuenta:";
+export const nameKey = (name: string) => name.trim().replace(/\s+/g, " ").toLocaleLowerCase("es").normalize("NFD").replace(/[\u0300\u0301\u0308]/g, "");
+export const guestId = (name: string) => GUEST + nameKey(name);
+export const isGuest = (userId: string) => userId.startsWith(GUEST);
+export const guestName = z.string().transform(s => s.trim().replace(/\s+/g, " ")).pipe(z.string().min(1).max(60));
+
+export function withGuests(plan: Plan): Plan {
+  const assignments = [...plan.assignments], names = {...plan.names};
+  for (const c of plan.courses) for (const n of c.needs) if (n.guest) {
+    assignments.push({course_id: c.id, user_id: guestId(n.guest), role_id: n.roleId});
+    names[guestId(n.guest)] = n.guest;
+  }
+  return {...plan, assignments, names};
+}
+
+// Los nombres ya escritos en otros cursos, para no volver a escribirlos: primero quien más ha ido y, a igualdad,
+// el más reciente. Quien va a otro curso a esa hora queda al final y no se puede elegir.
+export function knownGuests(plan: Plan, course: Course): {id: string; name: string; times: number; clash?: string}[] {
+  const dates = new Map<string, string[]>();
+  for (const a of plan.assignments) if (isGuest(a.user_id)) {
+    const date = plan.courses.find(c => c.id === a.course_id)?.date ?? "";
+    dates.set(a.user_id, [...dates.get(a.user_id) ?? [], date].sort());
+  }
+  return [...dates].map(([id, d]) => ({id, name: plan.names[id] ?? "", times: d.length, last: d.at(-1)!, clash: clashOf(plan, course, id)?.name}))
+    .sort((a, b) => Number(!!a.clash) - Number(!!b.clash) || b.times - a.times || b.last.localeCompare(a.last) || a.name.localeCompare(b.name, "es"))
+    .map(({last: _, ...g}) => g);
+}
+
 // Del que más conviene al que menos; la lista sigue este orden.
 export const STATUS = ["Puede", "Suele poder", "Puede un rato", "Suele no poder", "Sin horarios", "No puede"] as const;
 export type Status = (typeof STATUS)[number];

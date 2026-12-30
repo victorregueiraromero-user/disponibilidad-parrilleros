@@ -1,11 +1,11 @@
 // Un puesto de un curso: quiénes van, sus avisos y la lista para agregar.
-import {useState} from "react";
+import {useState, type FormEvent} from "react";
 import {Link} from "react-router";
-import {alertsOf, candidates, whyNot, type Plan} from "./lib/assign";
-import type {Course, Need} from "./lib/courses";
-import {assign, loadAble, loadPlan, unassign} from "./lib/supabase";
+import {alertsOf, candidates, guestId, guestName, isGuest, knownGuests, nameKey, whyNot, type Plan} from "./lib/assign";
+import {isLead, type Course, type Need} from "./lib/courses";
+import {assign, clearGuest, loadAble, loadPlan, setGuest, unassign} from "./lib/supabase";
 import {today} from "./lib/week";
-import {onCard} from "./ui";
+import {field, onCard} from "./ui";
 
 const FAILED = "No se pudo guardar. Intenta de nuevo.";
 
@@ -15,13 +15,19 @@ export function Staff({plan, course, need, onPlan}: {plan: Plan; course: Course;
   // La persona que se está agregando o quitando.
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
+  // El Maestro Parrillero casi nunca tiene cuenta: también se puede escribir su nombre. Lo escrito filtra la lista.
+  const lead = isLead(need.role);
+  const [typed, setTyped] = useState("");
   const here = plan.assignments.filter(a => a.course_id === course.id && a.role_id === need.roleId)
     .sort((a, b) => (plan.names[a.user_id] ?? "").localeCompare(plan.names[b.user_id] ?? "", "es"));
   const full = here.length >= need.count;
-  const list = able && !full ? candidates(plan, course, able.able, able.weeks) : [];
+  const found = <T extends {name: string}>(people: T[]) => lead ? people.filter(p => nameKey(p.name).includes(nameKey(typed))) : people;
+  const list = able && !full ? found(candidates(plan, course, able.able, able.weeks)) : [];
+  const guests = able && !full && lead ? found(knownGuests(plan, course)).slice(0, 5) : [];
 
   async function open() {
     setError("");
+    setTyped("");
     if (able !== undefined) return setAble(undefined);
     setAble(null);
     try {
@@ -34,8 +40,15 @@ export function Staff({plan, course, need, onPlan}: {plan: Plan; course: Course;
     }
   }
 
+  function addTyped(e: FormEvent) {
+    e.preventDefault();
+    const name = guestName.safeParse(typed);
+    if (!name.success) return setError("Escribe el nombre.");
+    add(guestId(name.data), name.data);
+  }
+
   // Antes de guardar se vuelve a leer todo, por si otro admin acaba de asignar a la misma persona.
-  async function add(userId: string) {
+  async function add(userId: string, guest?: string) {
     setBusy(userId);
     setError("");
     try {
@@ -45,8 +58,12 @@ export function Staff({plan, course, need, onPlan}: {plan: Plan; course: Course;
       if (reason) {
         setError(reason);
         onPlan(fresh);
-      } else if (await assign(row)) {
-        onPlan({...fresh, assignments: [...fresh.assignments, row]});
+        return setBusy(null);
+      }
+      // Si ese nombre ya se usó, se guarda escrito igual que antes.
+      const name = guest && (fresh.names[userId] ?? guest);
+      if (name ? await setGuest(course.id, need.roleId, name) : await assign(row)) {
+        onPlan({...fresh, assignments: [...fresh.assignments, row], names: name ? {...fresh.names, [userId]: name} : fresh.names});
         if (here.length + 1 >= need.count) setAble(undefined);
       } else {
         setError("El curso cambió. Revísalo de nuevo.");
@@ -62,7 +79,7 @@ export function Staff({plan, course, need, onPlan}: {plan: Plan; course: Course;
     setBusy(userId);
     setError("");
     try {
-      await unassign(course.id, userId);
+      await (isGuest(userId) ? clearGuest(course.id, need.roleId) : unassign(course.id, userId));
       // Si estaba completo, la lista empieza cerrada.
       if (full) setAble(undefined);
       onPlan({...plan, assignments: plan.assignments.filter(a => a.course_id !== course.id || a.user_id !== userId)});
@@ -100,10 +117,30 @@ export function Staff({plan, course, need, onPlan}: {plan: Plan; course: Course;
         <button type="button" className={onCard} aria-expanded={able !== undefined} aria-label={able === undefined ? `Agregar ${need.role}` : `Cerrar la lista de ${need.role}`} disabled={busy !== null} onClick={open}>
           {able === undefined ? "Agregar" : "Cerrar"}
         </button>)}
+      {!full && lead && able !== undefined && (
+        <form onSubmit={addTyped} className="grid gap-1">
+          <label htmlFor={`nombre-${need.roleId}`}>Nombre</label>
+          <div className="flex gap-2">
+            <input id={`nombre-${need.roleId}`} className={`${field} min-w-0`} value={typed} maxLength={60} autoComplete="off" autoCapitalize="words"
+              onChange={e => { setTyped(e.target.value); setError(""); }} />
+            <button className={`${onCard} shrink-0 disabled:opacity-60`} disabled={busy !== null || !able}>Guardar</button>
+          </div>
+        </form>)}
       {!full && able === null && <p className="text-mut">Cargando…</p>}
-      {!full && able && (list.length === 0
-        ? <p className="text-mut">No hay a quién elegir. Marca quién sabe hacerlo en <Link to="/admin" className="underline">Admin</Link>.</p>
+      {!full && able && (list.length + guests.length === 0
+        ? !lead && <p className="text-mut">No hay a quién elegir. Marca quién sabe hacerlo en <Link to="/admin" className="underline">Admin</Link>.</p>
         : <ul className="divide-y divide-raise" aria-label={`Elegir ${need.role}`}>
+            {guests.map(g => (
+              <li key={g.id}>
+                <button type="button" disabled={busy !== null || !!g.clash} onClick={() => add(g.id, g.name)}
+                  className="flex min-h-14 w-full items-center gap-3 py-2 text-left transition duration-150 enabled:active:scale-[.98]">
+                  <span className="grid min-w-0 flex-1">
+                    <span className={`wrap-anywhere ${g.clash ? "text-mut" : ""}`}>{g.name}</span>
+                    <span className="text-sm wrap-anywhere text-mut">{busy === g.id ? "Agregando…" : g.clash ? `Ya va a ${g.clash}` : "Sin cuenta"}</span>
+                  </span>
+                  <span className="shrink-0 text-sm text-mut">{g.times === 1 ? "1 curso" : `${g.times} cursos`}</span>
+                </button>
+              </li>))}
             {list.map(c => (
               <li key={c.id}>
                 <button type="button" disabled={busy !== null || !!c.clash} onClick={() => add(c.id)}

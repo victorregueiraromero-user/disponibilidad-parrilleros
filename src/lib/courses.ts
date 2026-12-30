@@ -11,10 +11,12 @@ export const courseRow = z.object({id: z.uuid(), name: z.string(), place: z.stri
   pax: z.number().int().nullable(), code: z.string().nullable(), uniform});
 // Las columnas que se piden a la base: las mismas de courseRow.
 export const courseColumns = Object.keys(courseRow.shape).join(", ");
-export const needRow = z.object({course_id: z.uuid(), role_id: z.uuid(), count: z.number().int().min(1)});
+export const needRow = z.object({course_id: z.uuid(), role_id: z.uuid(), count: z.number().int().min(1),
+  guest: z.string().nullable()});
 type Row = z.infer<typeof courseRow>;
 
-export type Need = {roleId: string; role: string; count: number};
+// guest: el nombre escrito a mano de quien cubre el puesto sin tener cuenta.
+export type Need = {roleId: string; role: string; count: number; guest: string | null};
 export type Course = Row & {needs: Need[]};
 
 // Lo que escribe quien organiza; los mismos límites que la base.
@@ -34,7 +36,7 @@ export type CourseInput = z.infer<typeof courseInput>;
 export function coursesWithNeeds(courses: Row[], needs: z.infer<typeof needRow>[], roles: {id: string; name: string}[]): Course[] {
   const names = new Map(roles.map(r => [r.id, r.name]));
   return courses.map(c => ({...c, needs: needs.filter(n => n.course_id === c.id)
-    .map(n => ({roleId: n.role_id, role: names.get(n.role_id) ?? "", count: n.count}))
+    .map(n => ({roleId: n.role_id, role: names.get(n.role_id) ?? "", count: n.count, guest: n.guest}))
     .sort((a, b) => a.role.localeCompare(b.role, "es"))}))
     .sort((a, b) => a.date.localeCompare(b.date) || a.from_edge - b.from_edge);
 }
