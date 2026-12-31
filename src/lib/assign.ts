@@ -10,7 +10,7 @@ export type Assignment = z.infer<typeof assignmentRow>;
 export type WeekSlots = z.infer<typeof weekSlotsRow>;
 
 // weeks: los horarios de la semana en curso en adelante; con ellos se sabe quién ya no puede.
-// phones: el teléfono de cada maestro sin cuenta, por su id.
+// phones: el teléfono de cada maestro sin cuenta, por capítulo y persona (phoneId).
 export type Plan = {courses: Course[]; assignments: Assignment[]; weeks: WeekSlots[]; names: Record<string, string>;
   phones: Record<string, string>};
 
@@ -20,6 +20,7 @@ export type Plan = {courses: Course[]; assignments: Assignment[]; weeks: WeekSlo
 const GUEST = "sin-cuenta:";
 export const nameKey = (name: string) => name.trim().replace(/\s+/g, " ").toLocaleLowerCase("es").normalize("NFD").replace(/[\u0300\u0301\u0308]/g, "");
 export const guestId = (name: string) => GUEST + nameKey(name);
+export const phoneId = (place: string, userId: string) => `${place}|${userId}`;
 export const isGuest = (userId: string) => userId.startsWith(GUEST);
 export const guestName = z.string().transform(s => s.trim().replace(/\s+/g, " ")).pipe(z.string().min(1).max(60));
 

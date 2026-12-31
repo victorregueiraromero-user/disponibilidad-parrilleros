@@ -6,8 +6,10 @@ import {afterAll, beforeAll, beforeEach, describe, expect, test} from "vitest";
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const OWNER = id(1), ADMIN = id(2), ANA = id(3), BETO = id(4), PENDING = id(5);
 const COOK = id(11), HELPER = id(12), UNUSED = id(13);
+// Del capítulo Norte: su coordinadora, alguien de staff y una solicitud. ADMIN coordina Centro.
+const NORA = id(6), NICO = id(7), NEW = id(8);
 const BASIC = id(21), SMOKED = id(22);
-const TABLES = ["roles", "member_roles", "courses", "course_needs", "assignments", "guest_phones"];
+const TABLES = ["roles", "member_roles", "courses", "course_needs", "assignments", "guest_phones", "chapters"];
 const DENIED = /permission denied/, RLS = /row-level security/;
 
 const db = new PGlite();
@@ -26,17 +28,19 @@ beforeAll(async () => {
   const dir = new URL("../../supabase/migrations/", import.meta.url);
   for (const f of readdirSync(dir).sort()) await db.exec(readFileSync(new URL(f, dir), "utf8"));
   await db.exec(`
-    insert into auth.users values ('${OWNER}'), ('${ADMIN}'), ('${ANA}'), ('${BETO}'), ('${PENDING}');
-    insert into profiles values ('${OWNER}', 'Dueño'), ('${ADMIN}', 'Admin'), ('${ANA}', 'Ana'), ('${BETO}', 'Beto'), ('${PENDING}', 'Pendiente');
-    insert into members values ('${OWNER}'), ('${ADMIN}'), ('${ANA}'), ('${BETO}');
-    insert into organizers values ('${OWNER}'), ('${ADMIN}');
+    insert into auth.users values ('${OWNER}'), ('${ADMIN}'), ('${ANA}'), ('${BETO}'), ('${PENDING}'), ('${NORA}'), ('${NICO}'), ('${NEW}');
+    insert into chapters values ('Centro'), ('Norte');
+    insert into profiles values ('${OWNER}', 'Dueño', 'Centro'), ('${ADMIN}', 'Admin', 'Centro'), ('${ANA}', 'Ana', 'Centro'), ('${BETO}', 'Beto', 'Centro'), ('${PENDING}', 'Pendiente', 'Centro'),
+      ('${NORA}', 'Nora', 'Norte'), ('${NICO}', 'Nico', 'Norte'), ('${NEW}', 'Nueva', 'Norte');
+    insert into members values ('${OWNER}'), ('${ADMIN}'), ('${ANA}'), ('${BETO}'), ('${NORA}'), ('${NICO}');
+    insert into organizers values ('${OWNER}', null), ('${ADMIN}', 'Centro'), ('${NORA}', 'Norte');
     insert into owners values ('${OWNER}');
     insert into roles values ('${COOK}', 'Instructor'), ('${HELPER}', 'Ayudante'), ('${UNUSED}', 'Sin usar');
     insert into member_roles values ('${ANA}', '${COOK}'), ('${BETO}', '${HELPER}');
-    insert into courses values ('${BASIC}', 'Parrilla básica', 'Centro', '2027-01-09', 4, 12), ('${SMOKED}', 'Ahumados', 'Norte', '2027-02-07', 2, 14);
+    insert into courses values ('${BASIC}', 'Parrilla básica', 'Centro', '2027-01-09', 4, 12), ('${SMOKED}', 'Ahumados', 'Centro', '2027-02-07', 2, 14);
     insert into course_needs values ('${BASIC}', '${COOK}', 1), ('${BASIC}', '${HELPER}', 2), ('${SMOKED}', '${HELPER}', 1);
     insert into assignments values ('${BASIC}', '${ANA}', '${COOK}'), ('${SMOKED}', '${BETO}', '${HELPER}');
-    insert into guest_phones values ('juan', '33 1234 5678');`);
+    insert into guest_phones values ('juan', '33 1234 5678', 'Centro');`);
 }, 30_000);
 afterAll(() => db.close());
 
@@ -59,7 +63,8 @@ const INSERTS: Record<string, string> = {
   courses: `insert into courses (name, place, date, from_edge, to_edge) values ('Cortes', 'Centro', '2027-03-06', 0, 28)`,
   course_needs: `insert into course_needs values ('${SMOKED}', '${COOK}', 1)`,
   assignments: `insert into assignments values ('${BASIC}', '${BETO}', '${HELPER}')`,
-  guest_phones: `insert into guest_phones values ('laura', '33')`,
+  guest_phones: `insert into guest_phones values ('laura', '33', 'Centro')`,
+  chapters: `insert into chapters values ('Sur')`,
 };
 const UPDATES = [`update roles set name = name || '!'`, `update courses set to_edge = 28`, `update course_needs set count = 5`, `update guest_phones set phone = '1'`];
 const DELETES = [`delete from assignments`, `delete from member_roles`, `delete from courses`];
@@ -72,7 +77,7 @@ test("se carga desde la semana en curso hasta 4 por delante, y solo la propia", 
   await expect(save(BETO, 28)).rejects.toThrow(RLS);
 });
 
-test("las 6 tablas tienen RLS", async () => {
+test("todas las tablas tienen RLS", async () => {
   const {rows} = await db.query<{relname: string}>(
     `select relname from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and relrowsecurity`);
   expect(rows.map(r => r.relname)).toEqual(expect.arrayContaining(TABLES));
@@ -88,13 +93,14 @@ describe("sin entrar", () => {
 
 describe("solicitud pendiente", () => {
   test.each(TABLES)("no ve nada en %s ni escribe", async t => {
-    expect((await as(PENDING, `select * from ${t}`)).rows).toEqual([]);
+    // Los nombres de los capítulos sí: elige el suyo al pedir acceso.
+    expect((await as(PENDING, `select * from ${t}`)).rows).toHaveLength(t === "chapters" ? 2 : 0);
     await expect(as(PENDING, INSERTS[t])).rejects.toThrow(RLS);
   });
 });
 
 describe("participante", () => {
-  test.each(TABLES)("no lee nada de %s, aunque esté asignado", async t => {
+  test.each(TABLES.filter(t => t !== "chapters"))("no lee nada de %s, aunque esté asignado", async t => {
     for (const user of [ANA, BETO]) expect((await as(user, `select * from ${t}`)).rows).toEqual([]);
   });
   test.each(TABLES)("no agrega nada en %s", async t => {
@@ -105,21 +111,100 @@ describe("participante", () => {
   });
 });
 
-describe.each([["admin", ADMIN], ["dueño", OWNER]])("%s", (_name, user) => {
+// Los puestos y los capítulos son de todos: solo los cambia el administrador.
+const SHARED = ["roles", "chapters"];
+describe.each([["coordinador", ADMIN], ["administrador", OWNER]])("%s", (_name, user) => {
   test.each([["roles", 3], ["member_roles", 2], ["courses", 2], ["course_needs", 3], ["assignments", 2], ["guest_phones", 1]])("ve todo %s", async (t, n) => {
     expect((await as(user, `select * from ${t}`)).rows).toHaveLength(n);
   });
-  test.each(TABLES)("agrega en %s", async t => {
-    expect((await as(user, INSERTS[t])).changed).toBe(1);
+  test.each(TABLES)("agrega en %s, salvo lo que es de todos los capítulos", async t => {
+    if (user === ADMIN && SHARED.includes(t)) await expect(as(user, INSERTS[t])).rejects.toThrow(RLS);
+    else expect((await as(user, INSERTS[t])).changed).toBe(1);
   });
-  test.each([...UPDATES, ...DELETES])("puede: %s", async q => {
+  test.each([...UPDATES.slice(1), ...DELETES])("puede: %s", async q => {
     expect((await as(user, q)).changed).toBeGreaterThan(0);
+  });
+});
+
+describe("cada coordinador, solo su capítulo", () => {
+  const north = `insert into courses (id, name, place, date, from_edge, to_edge) values ('${id(23)}', 'Asado', 'Norte', '2027-01-09', 0, 8)`;
+  const slots = (who: string) => `insert into availability values ('${who}', public.current_week_start(), '{1}')`;
+
+  test.each(["member_roles", "courses", "course_needs", "assignments", "guest_phones"])("no ve ni cambia %s de otro", async t => {
+    expect((await as(NORA, `select * from ${t}`)).rows).toEqual([]);
+    await expect(as(NORA, INSERTS[t])).rejects.toThrow(RLS);
+    expect((await as(NORA, `delete from ${t}`)).changed).toBe(0);
+  });
+  test("ve los perfiles, solicitudes y horarios de los suyos", async () => {
+    const names = async (user: string, t: string) => (await as(user, `select ${t === "profiles" ? "id" : "user_id"} id from ${t} order by 1`)).rows.map(r => r.id);
+    expect(await names(NORA, "profiles")).toEqual([NORA, NICO, NEW]);
+    expect(await names(NORA, "members")).toEqual([NORA, NICO]);
+    expect(await names(ADMIN, "profiles")).toEqual([OWNER, ADMIN, ANA, BETO, PENDING]);
+    expect(await names(OWNER, "profiles")).toHaveLength(8);
+    expect(await names(ANA, "profiles")).toEqual([ANA]);
+    expect(await names(ANA, "members")).toEqual([ANA]);
+    await db.exec(slots(ANA) + ";" + slots(NICO));
+    try {
+      expect(await names(NORA, "availability")).toEqual([NICO]);
+      expect(await names(ADMIN, "availability")).toEqual([ANA]);
+      expect(await names(OWNER, "availability")).toEqual([ANA, NICO]);
+      expect(await names(BETO, "availability")).toEqual([]);
+    } finally {
+      await db.exec("delete from availability");
+    }
+  });
+  test("acepta o rechaza solo solicitudes de su capítulo", async () => {
+    expect((await as(NORA, `insert into members values ('${NEW}')`)).changed).toBe(1);
+    await expect(as(NORA, `insert into members values ('${PENDING}')`)).rejects.toThrow(RLS);
+    expect((await as(NORA, `delete from profiles where id = '${NEW}'`)).changed).toBe(1);
+    expect((await as(NORA, `delete from profiles where id = '${PENDING}'`)).changed).toBe(0);
+    await expect(as(NEW, `insert into members values ('${NEW}')`)).rejects.toThrow(RLS);
+  });
+  test("crea eventos en su capítulo y no los pasa a otro", async () => {
+    expect((await as(NORA, north)).changed).toBe(1);
+    await expect(as(ADMIN, north)).rejects.toThrow(RLS);
+    await expect(as(NORA, north, "update courses set place = 'Centro'")).rejects.toThrow(RLS);
+  });
+  test("asigna solo a su staff", async () => {
+    const need = `insert into course_needs values ('${id(23)}', '${HELPER}', 2)`;
+    const go = (who: string) => as(NORA, north, need, `insert into assignments values ('${id(23)}', '${who}', '${HELPER}')`);
+    expect((await go(NICO)).changed).toBe(1);
+    await expect(go(BETO)).rejects.toThrow(RLS);
+  });
+  test("si alguien de un evento cambia de capítulo, su nombre se sigue viendo ahí", async () => {
+    await db.exec(`update profiles set chapter = 'Norte' where id = '${ANA}'`);
+    try {
+      expect((await as(ADMIN, `select name from profiles where id = '${ANA}'`)).rows).toEqual([{name: "Ana"}]);
+      expect((await as(ADMIN, `delete from assignments where user_id = '${ANA}'`)).changed).toBe(1);
+    } finally {
+      await db.exec(`update profiles set chapter = 'Centro' where id = '${ANA}'`);
+    }
+  });
+  test("solo el administrador nombra coordinadores, con capítulo, y cambia a alguien de capítulo", async () => {
+    const name = (chapter: string) => `insert into organizers values ('${NICO}', ${chapter})`;
+    expect((await as(OWNER, name("'Norte'"))).changed).toBe(1);
+    await expect(as(OWNER, name("null"))).rejects.toThrow(RLS);
+    await expect(as(OWNER, `insert into organizers values ('${NEW}', 'Norte')`)).rejects.toThrow(RLS);
+    await expect(as(NORA, name("'Norte'"))).rejects.toThrow(RLS);
+    for (const [user, n] of [[OWNER, 1], [NORA, 0], [ANA, 0]] as const) {
+      expect((await as(user, `update organizers set chapter = 'Centro' where user_id = '${NORA}'`)).changed).toBe(n);
+      expect((await as(user, `update profiles set chapter = 'Norte' where id = '${ANA}'`)).changed).toBe(n);
+    }
+  });
+  test("al administrador nadie lo quita", async () => {
+    for (const user of [ADMIN, OWNER]) for (const q of ["organizers where user_id", "members where user_id", "profiles where id"])
+      expect((await as(user, `delete from ${q} = '${OWNER}'`)).changed).toBe(0);
+  });
+  test("un capítulo con personas o eventos no se borra; uno vacío, sí", async () => {
+    await expect(as(OWNER, "delete from chapters where name = 'Norte'")).rejects.toThrow(/foreign key/);
+    expect((await as(OWNER, "insert into chapters values ('Sur')", "delete from chapters where name = 'Sur'")).changed).toBe(1);
+    expect((await as(ADMIN, "delete from chapters")).changed).toBe(0);
   });
 });
 
 describe("reglas de los datos", () => {
   const course = (from: number, to: number, name = "x") =>
-    as(ADMIN, `insert into courses (name, place, date, from_edge, to_edge) values ('${name}', 'x', '2027-01-09', ${from}, ${to})`);
+    as(ADMIN, `insert into courses (name, place, date, from_edge, to_edge) values ('${name}', 'Centro', '2027-01-09', ${from}, ${to})`);
 
   test("el curso cabe entre 8:00 y 24:00 y empieza antes de terminar", async () => {
     expect((await course(0, 32)).changed).toBe(1);
@@ -127,7 +212,7 @@ describe("reglas de los datos", () => {
     await expect(course(0, 4, "")).rejects.toThrow(/check constraint/);
   });
   test("no se repite el nombre de un puesto ni se piden cero personas", async () => {
-    await expect(as(ADMIN, `insert into roles (name) values ('Ayudante')`)).rejects.toThrow(/duplicate key/);
+    await expect(as(OWNER, `insert into roles (name) values ('Ayudante')`)).rejects.toThrow(/duplicate key/);
     await expect(as(ADMIN, `update course_needs set count = 0`)).rejects.toThrow(/check constraint/);
   });
   test("una persona cubre un solo puesto por curso", async () => {
@@ -142,8 +227,8 @@ describe("reglas de los datos", () => {
     expect((await as(ADMIN, `delete from course_needs where course_id = '${BASIC}' and role_id = '${HELPER}'`)).changed).toBe(1);
   });
   test("un puesto usado en un curso no se borra; uno sin usar, sí", async () => {
-    await expect(as(ADMIN, `delete from roles where id = '${COOK}'`)).rejects.toThrow(/foreign key/);
-    expect((await as(ADMIN, `delete from roles where id = '${UNUSED}'`)).changed).toBe(1);
+    await expect(as(OWNER, `delete from roles where id = '${COOK}'`)).rejects.toThrow(/foreign key/);
+    expect((await as(OWNER, `delete from roles where id = '${UNUSED}'`)).changed).toBe(1);
   });
   test("borrar un curso borra lo que pide y sus asignaciones, y nada de los demás", async () => {
     const left = (t: string) => as(ADMIN, `delete from courses where id = '${BASIC}'`, `select distinct course_id from ${t}`);

@@ -4,6 +4,8 @@ import {Link, useParams} from "react-router";
 import {DAYS, addDays, dayDate, edgeTime, editableWeeks, mondayOf, today, weekLabel} from "./lib/week";
 import {BANDS, bandWho, heat, type Band, type Person} from "./lib/team";
 import {loadTeam} from "./lib/supabase";
+import type {Access} from "./lib/access";
+import {ChapterPicker, useChapter} from "./Chapters";
 import {Arrow} from "./Arrow";
 import {link, onCard, round} from "./ui";
 
@@ -28,7 +30,8 @@ function Who({people, day, band}: {people: Person[]; day: number; band: Band}) {
   </>;
 }
 
-export function Team() {
+export function Team({access}: {access: Access}) {
+  const [chapter, setChapter] = useChapter(access);
   const weeks = editableWeeks(), [current, next] = weeks, last = weeks.at(-1)!;
   // /equipo es la semana en curso; /equipo/:monday, otra para consulta.
   const {monday = current} = useParams();
@@ -43,14 +46,15 @@ export function Team() {
     if (!valid) return;
     let live = true;
     setPeople(undefined);
-    loadTeam(monday).then(p => live && setPeople(p), () => live && setPeople("error"));
+    loadTeam(monday, chapter).then(p => live && setPeople(p), () => live && setPeople("error"));
     return () => { live = false };
-  }, [monday, valid]);
+  }, [monday, valid, chapter]);
 
   if (!valid) return <p>Esa semana no existe.</p>;
 
   const tag = monday === current ? "Esta semana" : monday === next ? "Próxima semana" : monday === addDays(current, -7) ? "Semana pasada" : "";
-  const header = (
+  const header = <>
+    <ChapterPicker access={access} value={chapter} onPick={setChapter} />
     <nav aria-label="Semana" className="flex items-center gap-2">
       <Link to={`/equipo/${addDays(monday, -7)}`} aria-label="Semana anterior" className={round}><Arrow d="M15 6l-6 6 6 6" /></Link>
       <div className="flex flex-1 flex-col items-center">
@@ -60,11 +64,12 @@ export function Team() {
       {monday < last
         ? <Link to={`/equipo/${addDays(monday, 7)}`} aria-label="Semana siguiente" className={round}><Arrow d="M9 6l6 6-6 6" /></Link>
         : <span className="size-11 shrink-0" />}
-    </nav>);
+    </nav>
+  </>;
 
   if (people === undefined) return <div className="grid gap-4">{header}<p className="text-mut">Cargando…</p></div>;
   if (people === "error") return <div className="grid gap-4">{header}<p role="alert" className="text-flame">No se pudo cargar. Recarga la página.</p></div>;
-  if (!people.length) return <div className="grid gap-4">{header}<p className="text-mut">Todavía no hay miembros.</p></div>;
+  if (!people.length) return <div className="grid gap-4">{header}<p className="text-mut">Todavía no hay staff.</p></div>;
 
   const total = people.length;
   const missing = people.filter(p => !p.slots.length).map(p => first(p.name));

@@ -6,6 +6,8 @@ import {edgeTime, addDays, dayDate, DAYS, mondayOf, today, weekLabel} from "./li
 import {longDay, monthDays, monthLabel, monthOf, moveMonth} from "./lib/month";
 import {peopleNeeded} from "./lib/courses";
 import {missingText} from "./lib/export";
+import type {Access} from "./lib/access";
+import {ChapterPicker, useChapter} from "./Chapters";
 import {loadPlan} from "./lib/supabase";
 import {EventCard, Team, type FullPlan} from "./Event";
 import {Share} from "./Share";
@@ -25,7 +27,11 @@ function Views({week, date}: {week: boolean; date: string}) {
     </nav>);
 }
 
-export function Month() {
+// Solo los eventos de un capítulo; null, todos.
+const only = (plan: FullPlan, chapter: string | null) => chapter ? {...plan, courses: plan.courses.filter(c => c.place === chapter)} : plan;
+
+export function Month({access}: {access: Access}) {
+  const [chapter, setChapter] = useChapter(access);
   const [data] = useData(loadPlan);
   const [params] = useSearchParams();
   const asked = params.get("dia"), day = valid(asked) ? asked : today(), month = monthOf(day);
@@ -33,12 +39,13 @@ export function Month() {
     const m = moveMonth(month, by);
     return `/?dia=${m === monthOf(today()) ? today() : `${m}-01`}`;
   };
-  const plan = data && data !== "error" ? data : null;
+  const plan = data && data !== "error" ? only(data, chapter) : null;
   const on = (d: string) => plan?.courses.filter(c => c.date === d) ?? [];
   const list = on(day).sort((a, b) => Number(a.status === "Cancelado") - Number(b.status === "Cancelado"));
 
   return (
     <div className="grid gap-4">
+      <ChapterPicker access={access} value={chapter} onPick={setChapter} />
       <Views week={false} date={day} />
       {plan && <Short plan={plan} />}
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-8">
@@ -111,13 +118,15 @@ function Short({plan}: {plan: FullPlan}) {
     </details>);
 }
 
-export function Week() {
+export function Week({access}: {access: Access}) {
+  const [chapter, setChapter] = useChapter(access);
   const {monday: asked} = useParams();
   const [data, setData] = useData(loadPlan);
   const monday = mondayOf(valid(asked) ? asked : today());
   const to = (by: number) => `/semana/${addDays(monday, by)}`;
   return (
     <div className="grid gap-4">
+      <ChapterPicker access={access} value={chapter} onPick={setChapter} />
       <Views week date={monday === mondayOf(today()) ? today() : monday} />
       <nav aria-label="Semana" className="flex items-center gap-2">
         <Link to={to(-7)} replace aria-label="Semana anterior" className={round}><Arrow d="M15 6l-6 6 6 6" /></Link>
@@ -126,13 +135,15 @@ export function Week() {
       </nav>
       {data === undefined && <p className="text-mut">Cargando…</p>}
       {data === "error" && <p role="alert" className="text-flame">No se pudo cargar. Recarga la página.</p>}
-      {data && data !== "error" && <WeekList key={monday} plan={data} monday={monday} onPlan={setData} />}
+      {data && data !== "error" && <WeekList key={monday} all={data} plan={only(data, chapter)} monday={monday} onPlan={setData} />}
     </div>);
 }
 
-function WeekList({plan, monday, onPlan}: {plan: FullPlan; monday: string; onPlan: (plan: FullPlan) => void}) {
+// all: el plan con todos los capítulos, para no perder los demás al asignar.
+function WeekList({all, plan, monday, onPlan}: {all: FullPlan; plan: FullPlan; monday: string; onPlan: (plan: FullPlan) => void}) {
   const [open, setOpen] = useState<string | null>(null);
   const events = weekCourses(plan, monday), done = events.filter(c => !missing(plan, c)).length;
+  const places = new Set(events.map(c => c.place)).size;
   const tentative = plan.courses.filter(c => c.status === "Tentativo" && mondayOf(c.date) === monday).length;
   const later = tentative > 0 && <p className="text-sm text-mut">{tentative === 1 ? "Hay 1 tentativo que no aparece aquí." : `Hay ${tentative} tentativos que no aparecen aquí.`}</p>;
   if (!events.length) return <div className="grid gap-3">
@@ -151,6 +162,7 @@ function WeekList({plan, monday, onPlan}: {plan: FullPlan; monday: string; onPla
               <span className="grid min-w-0 flex-1 gap-0.5">
                 <span className="font-display text-2xl font-extrabold leading-tight wrap-anywhere">{c.name}</span>
                 <span className="text-sm">{DAYS[day].slice(0, 3)} {dayDate(monday, day)}, {edgeTime(c.from_edge)} a {edgeTime(c.to_edge)}</span>
+                {places > 1 && <span className="text-sm text-mut wrap-anywhere">{c.place}</span>}
                 {alerts.length > 0 && <span className="text-sm font-semibold text-flame">{alerts.join(", ")}</span>}
               </span>
               <b className={`shrink-0 ${!left ? "text-go-hi" : isShort(plan, c, today()) ? "text-ember" : ""}`}>{left ? `${total - left} de ${total}` : "Completo"}</b>
@@ -158,7 +170,7 @@ function WeekList({plan, monday, onPlan}: {plan: FullPlan; monday: string; onPla
             </button>
             {isOpen && (
               <div className="grid gap-3 px-4 pb-4 animate-[rise_.2s_ease-out]">
-                <Team plan={plan} course={c} onPlan={onPlan} />
+                <Team plan={all} course={c} onPlan={onPlan} />
                 <Link to={`/eventos/${c.id}`} state={{from: "semana"}} className={`${link} min-h-11 text-mut underline underline-offset-4`}>Ver evento</Link>
               </div>)}
           </li>);

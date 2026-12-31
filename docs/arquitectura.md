@@ -8,21 +8,25 @@ La app no tiene servidor propio. El teléfono descarga una página estática de 
 
 1. **La app llega al teléfono** desde GitHub Pages: solo HTML, CSS y JavaScript. GitHub Actions corre las pruebas y la publica en cada merge a `main`.
 2. **La persona toca "Continuar con Google".** Google devuelve un token firmado y Supabase Auth lo cambia por una sesión.
-3. **La primera vez pide acceso** con su nombre. Un admin la acepta desde la pestaña Admin.
+3. **La primera vez pide acceso** con su nombre. Si hay más de un capítulo, elige el suyo. El coordinador de ese capítulo la acepta desde Ajustes.
 4. **Marca su semana** en la grilla y la guarda: una fila por persona y semana en `availability`, solo para la semana en curso o las 4 siguientes.
-5. **Los admins ven a todos** en Equipo, por mañana (8 a 12), tarde (12 a 16) y noche (16 a 24).
+5. **El coordinador ve a los de su capítulo**, y el administrador a todos, en Equipo, por mañana (8 a 12), tarde (12 a 16) y noche (16 a 24).
 
 ## Quién puede ver y hacer qué
 
 Lo aplica la base de datos en cada consulta, aunque alguien modifique la app en su navegador.
 
-| Acción | Participante | Admin | Dueño |
+Un Maestro Parrillero con cuenta tiene los mismos permisos que el staff; lo distingue su puesto.
+
+| Acción | Staff | Coordinador capítulo | Administrador |
 |---|---|---|---|
 | Ver y guardar sus propios horarios | Sí | Sí | Sí |
-| Ver los horarios de todos | No | Sí | Sí |
-| Ver, crear y asignar eventos | No | Sí | Sí |
-| Aceptar o rechazar solicitudes | No | Sí | Sí |
-| Nombrar o quitar admins | No | No | Sí |
+| Ver los horarios de los demás | No | Su capítulo | Todos |
+| Ver, crear y asignar eventos | No | Su capítulo | Todos |
+| Aceptar o rechazar solicitudes | No | Su capítulo | Todas |
+| Marcar quién sabe hacer cada puesto | No | Su capítulo | Todos |
+| Crear o borrar puestos y capítulos | No | No | Sí |
+| Dar roles y cambiar a alguien de capítulo | No | No | Sí |
 
 ## Capacidad con 20 personas
 
@@ -38,7 +42,7 @@ Hoy cada fila de horarios pesa unos 145 bytes; una semana llena, con los 224 blo
 ## Qué vigilar
 
 - **Pausa por inactividad:** Supabase pausa un proyecto gratuito tras 7 días con poca actividad. Con gente cargando cada semana no debería pasar. Si pasa, se reactiva desde el panel, hasta un año después.
-- **Un solo dueño:** solo una cuenta puede nombrar admins y administrar Supabase y GitHub.
+- **Un solo administrador:** solo una cuenta puede nombrar coordinadores y administrar Supabase y GitHub.
 - **Si crece mucho:** la arquitectura no cambia; se sube de plan en Supabase, lo que además quita la pausa por inactividad.
 
 ## Hacia dónde puede crecer

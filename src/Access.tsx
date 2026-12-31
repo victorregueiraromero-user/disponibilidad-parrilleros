@@ -1,7 +1,8 @@
 // Entrar con Google y pedir acceso con el nombre.
 import {useEffect, useRef, useState, type FormEvent} from "react";
 import {loadGoogle, makeNonce} from "./lib/google";
-import {googleClientId, sendRequest, signInWithGoogleToken} from "./lib/supabase";
+import {googleClientId, loadChapters, sendRequest, signInWithGoogleToken} from "./lib/supabase";
+import {useData} from "./useData";
 import {field, narrow, primary, secondary} from "./ui";
 
 // Una semana de ejemplo que se enciende al abrir la app, como la grilla.
@@ -59,13 +60,18 @@ export function Login() {
 
 export function RequestForm({userId, initialName, onSent}: {userId: string; initialName: string; onSent: (name: string) => void}) {
   const [name, setName] = useState(initialName);
+  const [chapters] = useData(loadChapters);
+  const [picked, setPicked] = useState("");
+  const list = Array.isArray(chapters) ? chapters : [];
+  // Con un solo capítulo no se pregunta.
+  const chapter = list.length === 1 ? list[0] : picked || null;
   const [state, setState] = useState<"idle" | "sending" | "error">("idle");
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setState("sending");
     try {
-      await sendRequest(userId, name);
+      await sendRequest(userId, name, chapter);
       onSent(name.trim());
     } catch {
       setState("error");
@@ -82,7 +88,15 @@ export function RequestForm({userId, initialName, onSent}: {userId: string; init
         <span>Tu nombre</span>
         <input required maxLength={60} autoComplete="name" value={name} onChange={e => setName(e.target.value)} className={field} />
       </label>
-      <button className={primary} disabled={state === "sending" || !name.trim()}>Pedir acceso</button>
+      {list.length > 1 && <label className="grid gap-1">
+        <span>Tu capítulo</span>
+        <select required value={picked} onChange={e => setPicked(e.target.value)} className={field}>
+          <option value="" disabled>Elige</option>
+          {list.map(c => <option key={c}>{c}</option>)}
+        </select>
+      </label>}
+      {chapters === "error" && <p role="alert" className="text-flame">No se pudo cargar. Recarga la página.</p>}
+      <button className={primary} disabled={state === "sending" || !name.trim() || !Array.isArray(chapters)}>Pedir acceso</button>
       {state === "error" && <p role="alert" className="text-flame">No se pudo enviar. Intenta de nuevo.</p>}
     </form>);
 }

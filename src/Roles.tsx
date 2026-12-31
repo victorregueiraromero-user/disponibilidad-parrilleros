@@ -1,5 +1,8 @@
-// Quien organiza crea los puestos de los eventos y marca quién sabe hacer cada uno.
+// Los puestos de los eventos y quién sabe hacer cada uno. Son los mismos en todos los capítulos, así que solo el
+// administrador los crea o borra; el coordinador marca a su staff.
 import {useEffect, useState, type FormEvent} from "react";
+import type {Access} from "./lib/access";
+import {isLead} from "./lib/courses";
 import {roleExists, roleName, togglePerson, type Role} from "./lib/roles";
 import {createRole, deleteRole, loadRoles, setMemberRole} from "./lib/supabase";
 import {field, primary, quiet} from "./ui";
@@ -7,7 +10,9 @@ import {field, primary, quiet} from "./ui";
 const FAILED = "No se pudo guardar. Intenta de nuevo.";
 const EXISTS = "Ese puesto ya existe.";
 
-export function Roles() {
+// onLead: cambió quién es Maestro Parrillero.
+export function Roles({access, onLead}: {access: Access; onLead: () => void}) {
+  const chapter = access.owner ? null : access.chapter;
   const [data, setData] = useState<Awaited<ReturnType<typeof loadRoles>> | "error">();
   const [open, setOpen] = useState<string | null>(null);
   const [name, setName] = useState("");
@@ -19,10 +24,12 @@ export function Roles() {
 
   useEffect(() => {
     let live = true;
-    loadRoles().then(d => live && setData(d), () => live && setData("error"));
+    loadRoles(chapter).then(d => live && setData(d), () => live && setData("error"));
     return () => { live = false };
-  }, []);
+  }, [chapter]);
 
+  // Sin contar a quien ya no está en el capítulo.
+  const count = (r: Role) => data && data !== "error" ? data.members.filter(m => r.people.includes(m.id)).length : 0;
   const update = (change: (roles: Role[]) => Role[]) =>
     setData(d => d && d !== "error" ? {...d, roles: change(d.roles)} : d);
 
@@ -62,6 +69,7 @@ export function Roles() {
     update(rs => togglePerson(rs, role.id, userId));
     try {
       await setMemberRole(userId, role.id, !role.people.includes(userId));
+      if (isLead(role.name)) onLead();
     } catch {
       update(rs => togglePerson(rs, role.id, userId));
       setError(FAILED);
@@ -100,7 +108,7 @@ export function Roles() {
                   <li key={r.id}>
                     <button type="button" aria-expanded={isOpen} onClick={() => show(isOpen ? null : r.id)} className="flex min-h-14 w-full items-center gap-3 py-2 text-left">
                       <span className="min-w-0 flex-1 wrap-anywhere">{r.name}</span>
-                      <span className="shrink-0 text-sm text-mut">{r.people.length === 1 ? "1 persona" : `${r.people.length} personas`}</span>
+                      <span className="shrink-0 text-sm text-mut">{count(r) === 1 ? "1 persona" : `${count(r)} personas`}</span>
                       <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 text-mut transition duration-150 ${isOpen ? "rotate-180" : ""}`}><path d="M6 9l6 6 6-6" /></svg>
                     </button>
                     {isOpen && (
@@ -114,22 +122,22 @@ export function Roles() {
                                 {m.name}
                               </button>);
                           })}
-                          {data.members.length === 0 && <p className="text-mut">Todavía no hay miembros.</p>}
+                          {data.members.length === 0 && <p className="text-mut">Todavía no hay staff.</p>}
                         </div>
-                        <button type="button" className={`${quiet} -ml-3 justify-self-start text-left wrap-anywhere`} disabled={busy} onClick={() => remove(r.id)}>
+                        {access.owner && <button type="button" className={`${quiet} -ml-3 justify-self-start text-left wrap-anywhere`} disabled={busy} onClick={() => remove(r.id)}>
                           {confirm ? `Sí, borrar ${r.name}` : "Borrar puesto"}
-                        </button>
+                        </button>}
                       </div>)}
                   </li>);
               })}
             </ul>}
-        <form onSubmit={add} className="grid gap-1">
+        {access.owner && <form onSubmit={add} className="grid gap-1">
           <label htmlFor="puesto">Nuevo puesto</label>
           <div className="flex gap-2">
             <input id="puesto" className={`${field} min-w-0`} value={name} maxLength={40} required autoComplete="off" onChange={e => { setName(e.target.value); setError(""); }} />
             <button className={`${primary} shrink-0`} disabled={busy}>Crear</button>
           </div>
-        </form>
+        </form>}
         {error && <p role="alert" className="text-flame">{error}</p>}
       </>}
     </div>);

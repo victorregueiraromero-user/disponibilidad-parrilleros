@@ -11,7 +11,7 @@ const ICONS: Record<Icon, string> = {
   hours: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5l3 2",
   team: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21v-1a6 6 0 0 1 12 0v1M16 3.5a4 4 0 0 1 0 7.5M22 21v-1a6 6 0 0 0-4-5.6",
   calendar: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4",
-  admin: "M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6zM9 12l2 2 4-4",
+  settings: "M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6zM9 12l2 2 4-4",
 };
 
 export function TabBar({access}: {access: Access}) {
@@ -22,7 +22,7 @@ export function TabBar({access}: {access: Access}) {
   useEffect(() => {
     if (!access.organizer) return;
     let live = true;
-    loadRequests().then(r => live && setPending(p => ({...p, admin: r.length})), () => {});
+    loadRequests().then(r => live && setPending(p => ({...p, settings: r.length})), () => {});
     loadPlan().then(p => live && setPending(n => ({...n, calendar: coursesToReview(p, today())})), () => {});
     return () => { live = false };
   }, [access.organizer, pathname]);

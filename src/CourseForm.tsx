@@ -2,41 +2,51 @@
 import {useState, type FormEvent} from "react";
 import {Link, useNavigate, useParams, useSearchParams} from "react-router";
 import type {FullPlan} from "./Event";
+import type {Access} from "./lib/access";
 import {Back} from "./Back";
-import {clashOf, guestId, guestName, isGuest, knownGuests} from "./lib/assign";
+import {clashOf, guestId, guestName, isGuest, knownGuests, phoneId} from "./lib/assign";
 import {ARRIVE, courseInput, dayUniform, isLead, moveStart, STATES, UNIFORMS, type Course, type State} from "./lib/courses";
-import {loadPlan, saveCourse} from "./lib/supabase";
+import {loadChapters, loadPlan, saveCourse} from "./lib/supabase";
 import {edgeTime, SLOTS_PER_DAY, today} from "./lib/week";
 import {field, link, onCard, primary, secondary} from "./ui";
+import {useChapter} from "./Chapters";
 import {useData} from "./useData";
 
 const edges = (from: number, to: number) => Array.from({length: to - from + 1}, (_, i) => from + i);
 const before = (m: number) => m === 0 ? "al inicio" : m < 60 ? `${m} min antes` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""} antes`;
 const phoneOnly = (s: string) => s.replace(/[^\d+() -]/g, "").slice(0, 20);
 
-export function CourseForm() {
+const load = async () => { const [plan, chapters] = await Promise.all([loadPlan(), loadChapters()]); return {...plan, chapters}; };
+
+export function CourseForm({access}: {access: Access}) {
+  const [viewing] = useChapter(access);
   const {id} = useParams();
   const [params] = useSearchParams();
-  const [data] = useData(loadPlan);
+  const [data] = useData(load);
   if (data === undefined) return <p className="text-mut">Cargando…</p>;
   if (data === "error") return <p role="alert" className="text-flame">No se pudo cargar. Recarga la página.</p>;
   const course = data.courses.find(c => c.id === id);
   if (id && !course) return <p>Ese evento no existe.</p>;
-  if (!data.roles.length) return <p>Primero crea los puestos en <Link to="/admin" className="underline">Admin</Link>.</p>;
+  // El coordinador solo crea en su capítulo.
+  const chapters = access.owner ? data.chapters : data.chapters.filter(c => c === access.chapter);
+  const needed = !data.roles.length ? "los puestos" : !chapters.length ? "un capítulo" : "";
+  if (needed) return access.owner ? <p>Primero crea {needed} en <Link to="/ajustes" className="underline">Ajustes</Link>.</p> : <p>Pide al administrador que cree {needed}.</p>;
   const day = params.get("fecha") ?? "", state = STATES.find(s => s === params.get("estado"));
-  return <Fields key={course?.id} plan={data} course={course} copy={data.courses.find(c => c.id === params.get("de"))}
+  return <Fields key={course?.id} plan={data} chapters={chapters} viewing={viewing} course={course} copy={data.courses.find(c => c.id === params.get("de"))}
     back={id ? `/eventos/${id}` : params.get("de") ? `/eventos/${params.get("de")}` : `/?dia=${day}`} day={/^\d{4}-\d{2}-\d{2}$/.test(day) && day >= today() ? day : ""} state={state} />;
 }
 
 // copy: el evento que se duplica; se copia todo menos la fecha, el código y lo ya confirmado.
-function Fields({plan, course, copy, day, back, state}: {back: string; plan: FullPlan; course?: Course; copy?: Course; day: string; state?: State}) {
+function Fields({plan, chapters, viewing, course, copy, day, back, state}: {chapters: string[]; viewing: string | null; back: string; plan: FullPlan; course?: Course; copy?: Course; day: string; state?: State}) {
   const navigate = useNavigate(), {courses, roles} = plan, base = course ?? copy;
   // El id se elige aquí: si falla a la mitad y se reintenta, no se crea dos veces.
   const [id] = useState(() => course?.id ?? crypto.randomUUID());
   const [status, setStatus] = useState<State>(state ?? course?.status ?? "Confirmado");
   const [name, setName] = useState(base?.name ?? "");
-  // El lugar casi siempre se repite: empieza con el del evento más reciente.
-  const [place, setPlace] = useState(base?.place ?? courses.at(-1)?.place ?? "");
+  // Empieza con el capítulo que se está viendo o, si son todos, con el del evento más reciente.
+  const [place, setPlace] = useState(base?.place ?? viewing ?? courses.at(-1)?.place ?? chapters[0]);
+  // Con staff asignado no se cambia de capítulo: ese staff es del capítulo.
+  const staffed = !!course && plan.assignments.some(a => a.course_id === course.id && !isGuest(a.user_id));
   const [date, setDate] = useState(course?.date ?? day);
   const [from, setFrom] = useState(base?.from_edge ?? 10);
   const [to, setTo] = useState(base?.to_edge ?? 18);
@@ -47,13 +57,13 @@ function Fields({plan, course, copy, day, back, state}: {back: string; plan: Ful
   const [contactPhone, setContactPhone] = useState(base?.contact_phone ?? "");
   // undefined: nadie lo ha elegido todavía en un evento nuevo, así que sigue el uniforme del día.
   const [chosen, setChosen] = useState<string | undefined>(course ? course.uniform ?? "" : undefined);
-  const uniform = chosen ?? dayUniform(courses, date) ?? "";
+  const uniform = chosen ?? dayUniform(courses.filter(c => c.place === place), date) ?? "";
   // Cada evento lleva un Maestro Parrillero, así que no se cuenta: se escribe quién es. Si ya lo cubre alguien con cuenta, se cambia desde el evento.
   const lead = roles.find(r => isLead(r.name)), leadNeed = base?.needs.find(n => n.roleId === lead?.id);
   const member = course && plan.assignments.find(a => a.course_id === course.id && a.role_id === lead?.id && !isGuest(a.user_id));
   const known = knownGuests(plan, {...course, id} as Course);
   const [boss, setBoss] = useState(leadNeed?.guest ?? "");
-  const [bossPhone, setBossPhone] = useState(leadNeed?.guest ? plan.phones[guestId(leadNeed.guest)] ?? "" : "");
+  const [bossPhone, setBossPhone] = useState(leadNeed?.guest ? plan.phones[phoneId(base!.place, guestId(leadNeed.guest))] ?? "" : "");
   const [bossOk, setBossOk] = useState(course ? leadNeed?.confirmed ?? false : false);
   const [counts, setCounts] = useState<Record<string, number>>(() =>
     Object.fromEntries(roles.map(r => [r.id, r === lead ? 1 : base?.needs.find(n => n.roleId === r.id)?.count ?? 0])));
@@ -67,7 +77,7 @@ function Fields({plan, course, copy, day, back, state}: {back: string; plan: Ful
   function typeBoss(value: string) {
     setBoss(value);
     setBossOk(false);
-    const phone = plan.phones[guestId(value)];
+    const phone = plan.phones[phoneId(place, guestId(value))];
     if (phone) setBossPhone(phone);
   }
 
@@ -75,7 +85,7 @@ function Fields({plan, course, copy, day, back, state}: {back: string; plan: Ful
     e.preventDefault();
     const input = courseInput.safeParse({name, place, date, from_edge: from, to_edge: to, status, arrive_before: arrive,
       pax: pax ? Number(pax) : null, code: code.trim() || null, uniform: uniform || null, contact: contact.trim() || null, contact_phone: contactPhone.trim() || null});
-    if (!input.success) return setError("Revisa el nombre, el lugar y la fecha.");
+    if (!input.success) return setError("Revisa el nombre y la fecha.");
     if (!Object.values(counts).some(n => n > 0)) return setError("Agrega al menos una persona.");
     const typed = guestName.safeParse(boss), guest = typed.success ? plan.names[guestId(typed.data)] ?? typed.data : null;
     const clash = guest && !member && clashOf(plan, {id, ...input.data}, guestId(guest));
@@ -104,9 +114,11 @@ function Fields({plan, course, copy, day, back, state}: {back: string; plan: Ful
       <label className="grid gap-1">Compañía o evento
         <input className={field} value={name} maxLength={60} required autoComplete="off" onChange={e => setName(e.target.value)} />
       </label>
-      <label className="grid gap-1">Lugar
-        <input className={field} value={place} maxLength={80} required autoComplete="off" onChange={e => setPlace(e.target.value)} />
-      </label>
+      {chapters.length > 1 && <label className="grid gap-1">Capítulo
+        <select className={`${field} disabled:opacity-60`} value={place} disabled={staffed} onChange={e => setPlace(e.target.value)}>
+          {chapters.map(c => <option key={c}>{c}</option>)}
+        </select>
+      </label>}
       <label className="grid gap-1">Fecha
         <input type="date" className={`${field} min-w-0 appearance-none`} value={date} min={course ? undefined : today()} max="2099-12-31" required onChange={e => setDate(e.target.value)} />
       </label>
