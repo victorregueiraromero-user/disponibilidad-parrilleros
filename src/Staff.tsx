@@ -1,7 +1,7 @@
 // Los puestos de un evento. El Maestro Parrillero casi nunca tiene cuenta y se escribe; los demás se marcan en una lista.
 import {useEffect, useState, type FormEvent} from "react";
 import {Link} from "react-router";
-import {alertsOf, candidates, guestId, guestName, isGuest, knownGuests, nameKey, whyNot} from "./lib/assign";
+import {alertsOf, candidates, guestId, guestName, isGuest, knownGuests, nameKey, phoneId, whyNot} from "./lib/assign";
 import type {Course, Need} from "./lib/courses";
 import {assign, clearGuest, loadAble, loadPlan, setConfirmed, setGuest, unassign} from "./lib/supabase";
 import {today} from "./lib/week";
@@ -19,7 +19,7 @@ function useAssign({plan, course, need, onPlan}: Props) {
   const [error, setError] = useState("");
   const here = plan.assignments.filter(a => a.course_id === course.id && a.role_id === need.roleId);
 
-  // Antes de guardar se vuelve a leer todo, por si otro admin acaba de asignar a la misma persona.
+  // Antes de guardar se vuelve a leer todo, por si otra persona acaba de asignar a la misma persona.
   async function add(userId: string, guest?: string) {
     setBusy(userId);
     setError("");
@@ -64,15 +64,15 @@ function useAssign({plan, course, need, onPlan}: Props) {
   return {busy, error, setError, here, full: here.length >= need.count, add, run, remove, without};
 }
 
-function useAble(roleId: string, date: string, on: boolean) {
+function useAble(roleId: string, {date, place}: Course, on: boolean) {
   const [able, setAble] = useState<Able | "error">();
   useEffect(() => {
     if (!on) return;
     let live = true;
     setAble(undefined);
-    loadAble(roleId, date).then(a => live && setAble(a), () => live && setAble("error"));
+    loadAble(roleId, date, place).then(a => live && setAble(a), () => live && setAble("error"));
     return () => { live = false };
-  }, [roleId, date, on]);
+  }, [roleId, date, place, on]);
   return able;
 }
 
@@ -87,7 +87,7 @@ const LoadFailed = () => <p role="alert" className="text-flame">No se pudo carga
 // Todos los que saben hacer el puesto, de "Puede" a "No puede". Se marcan varios seguidos y nadie cambia de lugar al marcarlo.
 export function Crew(props: Props) {
   const {plan, course, need} = props, {busy, error, here, full, add, remove} = useAssign(props);
-  const able = useAble(need.roleId, course.date, true);
+  const able = useAble(need.roleId, course, true);
   const chosen = new Set(here.map(a => a.user_id));
   const list = able && able !== "error" ? candidates({...plan, assignments: plan.assignments.filter(a => !here.includes(a))}, course,
     [...new Set([...able.able, ...chosen])], [...able.weeks, ...plan.weeks.filter(w => chosen.has(w.user_id) && !able.able.includes(w.user_id))]) : [];
@@ -96,7 +96,7 @@ export function Crew(props: Props) {
       <Title need={need} count={here.length} />
       {able === undefined && <p className="text-mut">Cargando…</p>}
       {able === "error" && <LoadFailed />}
-      {able && able !== "error" && list.length === 0 && <p className="text-mut">No hay a quién elegir. Marca quién sabe hacerlo en <Link to="/admin" className="underline">Admin</Link>.</p>}
+      {able && able !== "error" && list.length === 0 && <p className="text-mut">No hay a quién elegir. Marca quién sabe hacerlo en <Link to="/ajustes" className="underline">Ajustes</Link>.</p>}
       {list.length > 0 && <ul className="divide-y divide-raise" aria-label={`Elegir ${need.role}`}>
         {list.map(c => {
           const on = chosen.has(c.id), off = !on && (full || !!c.clash), {alerts} = on ? alertsOf(plan, course, c.id, today()) : {alerts: []};
@@ -127,7 +127,7 @@ export function Lead(props: Props) {
   const {plan, course, need} = props, {busy, error, setError, here, full, add, run, remove, without} = useAssign(props);
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState("");
-  const able = useAble(need.roleId, course.date, open);
+  const able = useAble(need.roleId, course, open);
   const found = <T extends {name: string}>(people: T[]) => people.filter(p => nameKey(p.name).includes(nameKey(typed)));
   const guests = found(knownGuests(plan, course)).slice(0, 5);
   const list = able && able !== "error" ? found(candidates(plan, course, able.able, able.weeks)) : [];
@@ -153,7 +153,7 @@ export function Lead(props: Props) {
     <li className={box}>
       <Title need={need} count={here.length} />
       {here.map(a => {
-        const name = plan.names[a.user_id] ?? "", {alerts} = alertsOf(plan, course, a.user_id, today()), phone = plan.phones[a.user_id];
+        const name = plan.names[a.user_id] ?? "", {alerts} = alertsOf(plan, course, a.user_id, today()), phone = plan.phones[phoneId(course.place, a.user_id)];
         return (
           <div key={a.user_id} className="grid gap-2">
             <span className="flex flex-wrap items-center justify-between gap-x-3">

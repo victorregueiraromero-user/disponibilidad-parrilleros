@@ -4,8 +4,8 @@ import type {Request} from "./lib/access";
 import {acceptRequest, loadRequests, rejectRequest} from "./lib/supabase";
 import {primary, secondary} from "./ui";
 
-// onAccept: avisa que hay un miembro nuevo.
-export function Requests({onAccept}: {onAccept: () => void}) {
+// all: de todos los capítulos, así que dice de cuál es cada una. onAccept: avisa que hay una persona nueva.
+export function Requests({all, onAccept}: {all: boolean; onAccept: () => void}) {
   const [requests, setRequests] = useState<Request[] | "error">();
   const [busy, setBusy] = useState<string | null>(null);
   const [leaving, setLeaving] = useState<string | null>(null);
@@ -43,7 +43,7 @@ export function Requests({onAccept}: {onAccept: () => void}) {
         : <ul className="divide-y divide-line border-y border-line">
             {requests.map(r => (
               <li key={r.id} className={`grid gap-2 py-3 ${leaving === r.id ? "animate-[leave_.22s_ease-in_forwards]" : ""}`}>
-                <span className="break-words">{r.name}</span>
+                <span className="wrap-anywhere">{r.name}{all && <span className="text-sm text-mut">, {r.chapter ?? "sin capítulo"}</span>}</span>
                 <div className="flex gap-2">
                   <button type="button" className={primary} disabled={busy !== null} onClick={() => decide(r.id, acceptRequest)}>Aceptar</button>
                   <button type="button" className={secondary} disabled={busy !== null} onClick={() => decide(r.id, rejectRequest)}>Rechazar</button>

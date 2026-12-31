@@ -22,7 +22,7 @@ export function Home({access, userId}: {access: Access; userId: string}) {
         <p className="text-mut">{todayLabel()}</p>
         <h2 className="font-display text-5xl font-extrabold leading-none">Hola{first ? `, ${first}` : ""}</h2>
       </div>
-      {!access.member ? <p className="text-mut">Para cargar tus horarios tienes que ser miembro: acepta tu solicitud en Admin.</p>
+      {!access.member ? <p className="text-mut">Para cargar tus horarios, acepta tu solicitud en Ajustes.</p>
         : loaded === "error" ? <p role="alert" className="text-flame">No se pudo cargar. Recarga la página.</p>
         : !known || !monday ? <p className="text-mut">Cargando…</p> : <>
           <div className="grid grid-cols-6 gap-1 rounded-xl bg-soft p-1 lg:grid-cols-5">

@@ -1,53 +1,67 @@
-// El dueño nombra o quita admins entre los miembros aceptados.
-import {useEffect, useState} from "react";
-import type {Person} from "./lib/access";
-import {loadPeople, setAdmin} from "./lib/supabase";
-import {secondary} from "./ui";
+// El administrador le da a cada persona su rol y su capítulo.
+import {useCallback, useState} from "react";
+import {ROLES, type Person, type RoleName} from "./lib/access";
+import {loadPeople, savePerson} from "./lib/supabase";
+import {field, primary} from "./ui";
+import {useData} from "./useData";
 
-export function People({userId}: {userId: string}) {
-  const [list, setList] = useState<Person[] | "error">();
-  const [busy, setBusy] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    let live = true;
-    loadPeople(userId).then(p => live && setList(p), () => live && setList("error"));
-    return () => { live = false };
-  }, [userId]);
-
-  async function toggle(p: Person) {
-    setBusy(p.id);
-    setFailed(false);
-    try {
-      await setAdmin(p.id, !p.admin);
-      setList(l => Array.isArray(l) ? l.map(x => x.id === p.id ? {...x, admin: !p.admin} : x) : l);
-    } catch {
-      setFailed(true);
-    }
-    setBusy(null);
-  }
-
+export function People({userId, chapters, onChange}: {userId: string; chapters: string[]; onChange: () => void}) {
+  const [data, setData] = useData(useCallback(() => loadPeople(userId), [userId]));
   return (
     <div className="grid gap-4">
       <h2 className="font-display text-2xl font-bold">Personas</h2>
-      <p className="text-mut">Los admins aceptan solicitudes y ven la disponibilidad de todos.</p>
-      {list === undefined && <p className="text-mut">Cargando…</p>}
-      {list === "error" && <p role="alert" className="text-flame">No se pudo cargar. Recarga la página.</p>}
-      {Array.isArray(list) && (list.length === 0
-        ? <p className="text-mut">Todavía no hay miembros. Acepta solicitudes primero.</p>
+      {data === undefined && <p className="text-mut">Cargando…</p>}
+      {data === "error" && <p role="alert" className="text-flame">No se pudo cargar. Recarga la página.</p>}
+      {data && data !== "error" && (data.people.length === 0
+        ? <p className="text-mut">Todavía no hay personas. Acepta solicitudes primero.</p>
         : <ul className="divide-y divide-line border-y border-line">
-            {list.map(p => (
-              <li key={p.id} className="flex min-h-16 items-center gap-3 py-2">
-                <span className="grid flex-1">
-                  <span className="break-words">{p.name}</span>
-                  <span className={`text-sm ${p.admin ? "font-semibold text-ink" : "text-mut"}`}>{p.owner ? "Admin, tú" : p.admin ? "Admin" : "Miembro"}</span>
-                </span>
-                {!p.owner && (
-                  <button type="button" className={secondary} disabled={busy !== null} aria-label={`${p.admin ? "Quitar admin a" : "Hacer admin a"} ${p.name}`} onClick={() => toggle(p)}>
-                    {busy === p.id ? "Guardando…" : p.admin ? "Quitar admin" : "Hacer admin"}
-                  </button>)}
-              </li>))}
+            {data.people.map(p => <Row key={p.id} person={p} chapters={chapters} leadId={data.leadId} onSaved={saved => {
+              setData(d => d && d !== "error" ? {...d, people: d.people.map(x => x.id === saved.id ? saved : x)} : d);
+              onChange();
+            }} />)}
           </ul>)}
-      {failed && <p role="alert" className="text-flame">No se pudo guardar. Intenta de nuevo.</p>}
     </div>);
+}
+
+function Row({person, chapters, leadId, onSaved}: {person: Person; chapters: string[]; leadId: string | null; onSaved: (p: Person) => void}) {
+  const [role, setRole] = useState<RoleName>(person.role);
+  const [chapter, setChapter] = useState(person.chapter);
+  const [state, setState] = useState<"idle" | "saving" | "error">("idle");
+  const owner = person.role === "Administrador";
+  const options = ROLES.filter(r => r !== "Administrador" && (r !== "Maestro Parrillero" || leadId));
+  // Quien coordina necesita un capítulo.
+  const ready = role !== "Coordinador capítulo" || chapter !== null;
+
+  async function save() {
+    setState("saving");
+    try {
+      await savePerson(person, role, chapter, leadId);
+      onSaved({...person, role, chapter});
+      setState("idle");
+    } catch {
+      setState("error");
+    }
+  }
+
+  return (
+    <li className="grid gap-2 py-3">
+      <span className="wrap-anywhere">{person.name}{owner && <span className="text-sm text-mut">, administrador</span>}</span>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {!owner && <label className="grid gap-1 text-sm text-mut">Rol
+          <select className={`${field} text-ink`} aria-label={`Rol de ${person.name}`} value={role} disabled={state === "saving"} onChange={e => setRole(e.target.value as RoleName)}>
+            {options.map(r => <option key={r}>{r}</option>)}
+          </select>
+        </label>}
+        {/* Con un solo capítulo no hay nada que elegir. */}
+        {(chapters.length > 1 || (chapters.length > 0 && !person.chapter)) && <label className="grid gap-1 text-sm text-mut">Capítulo
+          <select className={`${field} text-ink`} aria-label={`Capítulo de ${person.name}`} value={chapter ?? ""} disabled={state === "saving"} onChange={e => setChapter(e.target.value)}>
+            {!chapter && <option value="" disabled>Elige</option>}
+            {chapters.map(c => <option key={c}>{c}</option>)}
+          </select>
+        </label>}
+      </div>
+      {(role !== person.role || chapter !== person.chapter) && <button type="button" className={`${primary} justify-self-start`} disabled={!ready || state === "saving"}
+        aria-label={`Guardar a ${person.name}`} onClick={save}>{state === "saving" ? "Guardando…" : ready ? "Guardar" : "Elige su capítulo"}</button>}
+      {state === "error" && <p role="alert" className="text-flame">No se pudo guardar. Intenta de nuevo.</p>}
+    </li>);
 }
